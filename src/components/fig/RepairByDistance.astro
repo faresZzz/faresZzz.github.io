@@ -1,0 +1,41 @@
+---
+// Figure: optimal repair rate by distance to the valid set, sealed set of milestone 2.
+// Numbers: constrained-trace-ebm, docs/jalon2/RAPPORT_JALON_2_2026-11-27.md, "In short".
+// The yes/no judge's level is a theorem of the protocol (statement 4): 100 % at d = 1, 0 beyond.
+const W = 960, H = 340, L = 90, R = 230, T = 30, B = 60;
+const learned = [100, 64, 36, 22, 12];
+const ds = [1, 2, 3, 4, 5];
+const bw = 60;
+const x = (i: number) => L + 40 + i * ((W - L - R - 80) / 4);
+const y = (v: number) => T + (1 - v / 100) * (H - T - B);
+const judge = ds.map((d) => (d === 1 ? 100 : 0));
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="rd-title rd-desc">
+  <title id="rd-title">Repair success by distance to the valid set</title>
+  <desc id="rd-desc">Bars for the learned energy: 100 percent of traces repaired optimally at one gesture from the valid set, then 64, 36, 22 and 12 percent at two to five gestures. The exact energy repairs 100 percent at every distance. A yes/no judge (perfect but binary), by theorem, repairs 100 percent at one gesture and none beyond.</desc>
+  {[0, 25, 50, 75, 100].map((v) => (
+    <g>
+      <line class="grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} />
+      <text x={L - 10} y={y(v) + 4} text-anchor="end" font-size="11">{v} %</text>
+    </g>
+  ))}
+  {learned.map((v, i) => (
+    <g>
+      <rect x={x(i) - bw / 2} y={y(v)} width={bw} height={y(0) - y(v)} fill="#f7d96f" fill-opacity="0.85" rx="2" />
+      <text x={x(i)} y={y(v) - 8} text-anchor="middle" font-size="13" class="t halo">{v} %</text>
+      <text x={x(i)} y={H - B + 22} text-anchor="middle" font-size="12">d = {ds[i]}</text>
+    </g>
+  ))}
+  <path d={ds.map((_, i) => `${i ? 'L' : 'M'}${x(i) - bw / 2 - 10} ${y(100)} L${x(i) + bw / 2 + 10} ${y(100)}`).join(' ')} stroke="#83c167" stroke-width="2.5" fill="none" stroke-dasharray="7 4" />
+  <path d={judge.map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${y(v)}`).join(' ')} stroke="#fc6255" stroke-width="2" fill="none" />
+  {judge.map((v, i) => <circle cx={x(i)} cy={y(v)} r="4.5" fill="#fc6255" />)}
+  <text x={(L + W - R) / 2} y={H - 12} text-anchor="middle" font-size="12">distance d: number of gestures that must change to make the trace valid</text>
+  <g font-size="12">
+    <rect x={W - R + 24} y={T + 10} width="14" height="14" fill="#f7d96f" />
+    <text x={W - R + 46} y={T + 22} class="t">learned energy (A0)</text>
+    <line x1={W - R + 22} x2={W - R + 40} y1={T + 47} y2={T + 47} stroke="#83c167" stroke-width="2.5" stroke-dasharray="7 4" />
+    <text x={W - R + 46} y={T + 51}>exact energy</text>
+    <line x1={W - R + 22} x2={W - R + 40} y1={T + 77} y2={T + 77} stroke="#fc6255" stroke-width="2" />
+    <text x={W - R + 46} y={T + 81}>yes/no judge (theorem)</text>
+  </g>
+</svg>

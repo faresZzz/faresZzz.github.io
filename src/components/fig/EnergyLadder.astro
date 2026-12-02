@@ -1,0 +1,38 @@
+---
+// Figure: optimal repair far from the valid set (d = 2 to 5), sealed set, with 95 % bootstrap intervals over machines.
+// Numbers: constrained-trace-ebm, docs/jalon2/RAPPORT_JALON_2_2026-11-27.md, "In short".
+const items = [
+  { label: 'exact energy (ceiling)', v: 100, c: '#83c167' },
+  { label: 'hand-written energy, from the automaton', v: 80.5, lo: 78.2, hi: 82.8, c: '#5cd0b3' },
+  { label: 'learned, trained on soft traces (A3)', v: 43.3, c: '#f7d96f' },
+  { label: 'learned, trained on neighbours (A1)', v: 40.7, c: '#f7d96f' },
+  { label: 'learned as a judge only (A0)', v: 35.1, lo: 32.7, hi: 37.6, c: '#f7d96f' },
+  { label: 'same architecture, trained with the rule hidden', v: 8.2, lo: 6.8, hi: 9.6, c: '#9aa1b0' },
+  { label: 'yes/no judge (theorem)', v: 0, c: '#fc6255' },
+];
+const W = 960, L = 330, R = 70, rowH = 38, T = 20;
+const H = T + items.length * rowH + 50;
+const x = (v: number) => L + (v / 100) * (W - L - R);
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="el-title el-desc">
+  <title id="el-title">How far each energy can be descended</title>
+  <desc id="el-desc">Share of traces two to five gestures from valid that are repaired optimally. Exact energy 100 percent, hand-written energy 80.5, learned energies 43.3, 40.7 and 35.1, the same architecture trained with the rule hidden 8.2, a yes/no judge 0 by theorem.</desc>
+  {[0, 25, 50, 75, 100].map((v) => (
+    <g>
+      <line class="grid" x1={x(v)} x2={x(v)} y1={T - 6} y2={H - 44} />
+      <text x={x(v)} y={H - 26} text-anchor="middle" font-size="11">{v} %</text>
+    </g>
+  ))}
+  {items.map((it, i) => {
+    const y = T + i * rowH;
+    return (
+      <g>
+        <text x={L - 14} y={y + 20} text-anchor="end" font-size="13" fill={it.c}>{it.label}</text>
+        <rect x={L} y={y + 6} width={Math.max(x(it.v) - L, 2)} height="20" fill={it.c} fill-opacity="0.8" rx="2" />
+        {it.lo !== undefined && <line x1={x(it.lo)} x2={x(it.hi!)} y1={y + 16} y2={y + 16} stroke="#e8eaef" stroke-width="2" />}
+        <text x={x(it.v) + (it.hi !== undefined ? x(it.hi) - x(it.v) : 0) + 8} y={y + 21} font-size="13" class="t halo">{it.v} %</text>
+      </g>
+    );
+  })}
+  <text x={(L + W - R) / 2} y={H - 6} text-anchor="middle" font-size="12">traces 2 to 5 gestures from valid, repaired optimally · 60 unseen machines · bars: 95 % interval where reported</text>
+</svg>

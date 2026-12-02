@@ -1,0 +1,12 @@
+---
+// A figure on the dark board: number, caption, and the file the numbers come from.
+interface Props { n: number; id?: string; bleed?: boolean; src?: { label: string; href: string } }
+const { n, id, bleed = false, src } = Astro.props;
+---
+<figure class:list={['board', { bleed }]} id={id ?? `fig-${n}`}>
+  <div class="fig-scroll"><slot /></div>
+  <figcaption>
+    <b>Figure {n}.</b> <slot name="caption" />
+    {src && <span class="src">Data: <a href={src.href}>{src.label}</a></span>}
+  </figcaption>
+</figure>

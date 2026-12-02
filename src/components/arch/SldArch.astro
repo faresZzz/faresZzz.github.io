@@ -1,0 +1,47 @@
+---
+// Architecture: the four laws of motion compared in SLD. Everything around the predictor is shared.
+import Defs from './Defs.astro';
+const W = 960, H = 400;
+const rows = [
+  { y: 70, color: '#e8eaef', label: 'free MLP', steps: [{ t: 'MLP', w: 330 }] },
+  { y: 148, color: '#58c4dd', label: 'Koopman', steps: [{ t: 'ψ  (learned basis)', w: 120 }, { t: 'r·R(θ) per mode', w: 120 }, { t: 'π', w: 60 }] },
+  { y: 226, color: '#fc6255', label: 'Hamiltonian', steps: [{ t: 'leapfrog on  H = T(p) + V(q, u)', w: 330 }] },
+  { y: 304, color: '#f7d96f', label: '+ learned friction', steps: [{ t: 'e^(−DΔ/2)', w: 85 }, { t: 'leapfrog on H', w: 150 }, { t: 'e^(−DΔ/2)', w: 85 }] },
+];
+const x0 = 330, gap = 15, bh = 44, inX = 150, outX = 760;
+const laid = rows.map((r) => {
+  let x = x0;
+  const boxes = r.steps.map((s) => { const b = { ...s, x }; x += s.w + gap; return b; });
+  return { ...r, boxes, end: x - gap };
+});
+const midY = (rows[0].y + rows[3].y) / 2;
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="sa-title sa-desc">
+  <title id="sa-title">The four predictors compared</title>
+  <desc id="sa-desc">The true state at time t enters one of four predictors and comes out at time t plus one, then the step repeats for about 300 steps. The free MLP is one network. The Koopman predictor maps the state to a basis, applies a rotation-scaling block per mode, and maps back. The Hamiltonian predictor takes a leapfrog step on a learned energy. The friction variant wraps that step in two learned friction half-steps.</desc>
+  <Defs />
+  <rect class="box" x={20} y={midY - 34} width={inX - 20} height="68" rx="8" />
+  <text class="t" x={(20 + inX) / 2} y={midY - 4} text-anchor="middle" font-size="14">state x<tspan dy="4" font-size="10">t</tspan></text>
+  <text x={(20 + inX) / 2} y={midY + 18} text-anchor="middle" font-size="11">true (q, p)</text>
+  <rect class="box" x={outX + 40} y={midY - 34} width="120" height="68" rx="8" />
+  <text class="t" x={outX + 100} y={midY - 4} text-anchor="middle" font-size="14">x<tspan dy="4" font-size="10">t+1</tspan></text>
+  <text x={outX + 100} y={midY + 18} text-anchor="middle" font-size="11">next state</text>
+  {laid.map((r) => (
+    <g>
+      <path class="flow" stroke={r.color} d={`M ${inX} ${midY} C ${inX + 50} ${midY}, ${inX + 40} ${r.y}, ${x0 - 120} ${r.y} L ${r.end} ${r.y} C ${outX - 10} ${r.y}, ${outX} ${midY}, ${outX + 38} ${midY}`} />
+      <text x={x0} y={r.y - 28} font-size="12" fill={r.color}>{r.label}</text>
+      <path class="wire" d={`M ${inX} ${midY} C ${inX + 50} ${midY}, ${inX + 40} ${r.y}, ${x0 - 120} ${r.y} L ${x0 - 4} ${r.y}`} marker-end="url(#arr-grey)" />
+      {r.boxes.map((b, i) => (
+        <g>
+          <rect class="box" x={b.x} y={r.y - bh / 2} width={b.w} height={bh} rx="6" style={`stroke:${r.color}; stroke-opacity:0.7`} />
+          <text x={b.x + b.w / 2} y={r.y + 5} text-anchor="middle" font-size="13" class="t">{b.t}</text>
+          {i > 0 && <line class="wire" x1={b.x - gap} x2={b.x - 2} y1={r.y} y2={r.y} marker-end="url(#arr-grey)" />}
+        </g>
+      ))}
+      <path class="wire" d={`M ${r.end} ${r.y} C ${outX - 10} ${r.y}, ${outX} ${midY}, ${outX + 38} ${midY}`} marker-end="url(#arr-grey)" />
+    </g>
+  ))}
+  <path class="wire" d={`M ${outX + 100} ${midY + 34} C ${outX + 100} ${H - 2}, ${85} ${H - 2}, ${85} ${midY + 36}`} stroke-dasharray="4 4" marker-end="url(#arr-grey)" />
+  <text x={W / 2 + 10} y={H - 8} text-anchor="middle" font-size="12">feed the prediction back in · about 300 steps · score the distance to the true trajectory</text>
+  <text x={x0 + 165} y={22} text-anchor="middle" font-size="12">same data, same training, about 10 000 parameters each: only the law of motion changes</text>
+</svg>

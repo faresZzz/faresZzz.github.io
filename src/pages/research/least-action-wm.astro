@@ -1,0 +1,195 @@
+---
+import Carnet from '../../layouts/Carnet.astro';
+import ProjectHero from '../../components/ProjectHero.astro';
+import Board from '../../components/Board.astro';
+import PendulumSwing from '../../components/fig/PendulumSwing.astro';
+import ClosedLoop from '../../components/fig/ClosedLoop.astro';
+import LawmArch from '../../components/arch/LawmArch.astro';
+import { bySlug } from '../../data/research';
+
+const p = bySlug('least-action-wm');
+const report = `${p.repo}/blob/master/reports/negative_result.md`;
+---
+
+<Carnet title={`${p.title} · Farès Zaghouane`} description={p.summary[0]} path="/research/least-action-wm/" current="research">
+  <main id="main" class="proj">
+    <ProjectHero
+      p={p}
+      subtitle="Reproducing a symplectic world model, then asking it to plan a task that needs foresight"
+      note={'Built on the published code of <a href="https://arxiv.org/abs/2610.15267">LeHami</a> (Yalovetzky, Balestriero and LeCun, Apache-2.0), <a href="https://arxiv.org/abs/2603.19312">LeWM</a> and stable-worldmodel. Work in progress.'}
+      links={[
+        { label: 'Code', href: p.repo, icon: 'code' },
+        { label: 'Write-up so far', href: report, icon: 'doc' },
+        { label: 'LeHami paper', href: 'https://arxiv.org/abs/2610.15267', icon: 'paper' },
+      ]}
+    />
+    <section class="proj-sec">
+      <div class="tldr">
+        <p class="label">Summary</p>
+        <p>
+          LeHami gives a world model’s hidden state the form of mechanics, a position and a momentum moving under a
+          learned energy, so that its latent state carries the velocity of a pendulum as well as its position. I reproduced it from the
+          published code, then asked it to plan something that needs foresight: swing a pendulum up with a motor too
+          weak to lift it, and hold it at the top.
+        </p>
+        <p>
+          <b>The idea is to judge a world model by what planning asks of it. Predicting the free motion well is one part.
+          The planner also needs the model to predict the effect of each torque, along the plans an optimiser will try. In my
+          setup, the unstructured LeWM plans this swing-up and LeHami does not yet. The work so far is about
+          understanding why, and it is not finished.</b>
+        </p>
+      </div>
+    </section>
+    <section class="proj-sec">
+      <h2>Where this comes from</h2>
+      <p>
+        <a href="https://arxiv.org/abs/2603.19312">LeWM</a> (Maes, Le Lidec, Scieur, LeCun and Balestriero) is a small
+        JEPA world model that learns from images and plans by searching for the actions whose imagined future ends
+        closest to a goal image. <a href="https://arxiv.org/abs/2610.15267">LeHami</a> keeps the same recipe but gives
+        the predictor the form of mechanics: the hidden state splits into a position and a momentum, and moves along a
+        learned energy with a step that preserves the geometry of physics. Its encoder sees one frame at a time, yet
+        LeHami’s latent state reads the pendulum’s velocity almost perfectly, through its momentum, where LeWM’s
+        single-frame latent does not.
+      </p>
+      <p>
+        The paper also plans with LeHami on an actuated pendulum, with goals 30 steps ahead. LeHami reaches goals well
+        above chance, though not yet more often than LeWM, and the authors point to ways of closing that gap, such as
+        learning the momentum instead of computing it. That left a question I found worth testing: does mechanical
+        structure pay off on a task where the planner must look much further ahead and use the physics?
+      </p>
+      <p>
+        Unlike <a href="/research/sld/">my other world-model study</a>, which uses its own code, this one starts from
+        their published code. The first step was to check that I could reproduce the paper’s results with it, and I
+        could: the numbers I measured fall within the spread of the published ones, including the velocity read from
+        the latent state (R² 0.988, against 0.987 in the paper).
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>A task that needs foresight</h2>
+      <p>
+        A 1 kg, 1 m pendulum hangs at rest, without friction. Its motor gives at most 0.41 times the torque of its
+        weight, so no single push can lift it. Reaching the top takes energy <i>2mgL</i>, and the motor can only add it
+        a little at a time, pushing with the swing. The plan must therefore look like a pump: back and forth, higher
+        each time, then a precise catch at the top. The planner sees only images and must choose the torque for each of 81 frames, 8.1
+        seconds in all. To count as a success, the pendulum must then stay in the goal region for ten frames.
+      </p>
+      <Board n={1}>
+        <PendulumSwing />
+        <Fragment slot="caption">
+          What a solution looks like, simulated with the true physics and a textbook energy-pumping controller. The
+          torque sits at its limit while energy builds up, swing after swing. Illustration, not one of the planners.
+        </Fragment>
+      </Board>
+    </section>
+    <section class="proj-sec">
+      <h2>The approach</h2>
+      <p>
+        Every model is trained on the same images of this pendulum: LeHami, and an unstructured LeWM twin. The planner
+        is the simplest one that uses the model fully: it unrolls the model over the whole horizon and adjusts the 81
+        torques by gradient descent on one cost,
+      </p>
+      <p class="eq">J(u) = distance( z<sub>T</sub>(u), z<sub>goal</sub> ) + λ · effort(u)</p>
+      <p>
+        where <i>z</i><sub>T</sub> is the imagined latent at the deadline.
+      </p>
+      <Board n={2}>
+        <LawmArch />
+        <Fragment slot="caption">
+          Planning by gradient through the model. The cost is computed on the imagined final state, and its gradient
+          flows back through all 81 predictor steps to the torques. The plan is recomputed every six frames.
+        </Fragment>
+      </Board>
+      <p>
+        Two choices were measured on the true physics before any learned model was involved. A cost that asks to be at
+        the goal by a deadline holds 55 of 80 swing-ups, against 20 and 21 for the usual sliding-window forms. And at
+        equal compute, gradient planning holds 58 of 80, against 53 for the sampling planner CEM.
+      </p>
+      <p>
+        This planner makes one demand on the model that is easy to miss. Gradient descent follows
+        ∂<i>z</i><sub>T</sub>/∂<i>u</i>: how the imagined future responds to each torque. A model can predict the free
+        motion well and still get that response wrong, and then the planner is steered by a wrong slope. So besides the
+        usual prediction error, I measure that response along the optimal plan, against the true physics.
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>Reading the failure: what the theory suggests</h2>
+      <p>
+        In my first runs, LeHami did not plan the swing-up, and its response to torques stopped following the physics
+        along the optimal plan (cosine −0.1, against 0.99 for LeWM). Before changing anything, I tried to understand
+        where a symplectic step could go wrong on this task. Three steps came out of that analysis, measured on the
+        trained models.
+      </p>
+      <ul>
+        <li>
+          <b>The momentum stops being a velocity.</b> LeHami does not read the momentum from the image; it computes it
+          from the latent positions of the last four frames. During a fast swing-up, the pendulum turns so much between
+          frames that this difference no longer measures a velocity.
+        </li>
+        <li>
+          <b>The learned kinetic energy compensates, with a negative mass.</b> In mechanics the curvature of the kinetic
+          energy is an inverse mass. On my data, the learned kinetic energy has negative curvature in 8 to 13 of its 32
+          directions. A negative mass turns the bottom of a bowl into a saddle: a leapfrog step then stretches some
+          directions even where the potential is a bowl, while still preserving volume.
+        </li>
+        <li>
+          <b>The planner inherits the stretch.</b> The effect of an early torque on the final state is a product of the
+          steps in between, so it grows or shrinks exponentially with the horizon. Over 81 steps, the stretched
+          directions dominate the gradient the planner follows.
+        </li>
+      </ul>
+      <p>
+        Each step suggested a change, so I trained three variants of LeHami. <b>K</b> uses a mechanical kinetic energy,
+        ½‖<i>Lp</i>‖², whose curvature cannot be negative. <b>V</b> is trained on nine pendulums of different lengths
+        and masses, as in the paper’s own data; my guess was that the training loss pushes the latent to fill all its
+        dimensions, and that with a single pendulum the angle is the only thing left to fill them with, so the latent
+        folds the angle over many directions. <b>VK</b> combines both. I also wrote a cheap check that runs on a laptop:
+        one-step error, how much rollouts stretch, and whether the model ranks the optimal plan above doing nothing.
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>Where it stands</h2>
+      <p>
+        All nine variant models (three variants, three seeds) pass the cheap check: they no longer stretch. But none of them plans the swing-up reliably yet (at best 20 episodes held out of 2 400), while the LeWM twins trained on the same data hold it far more often, as the figure shows.
+      </p>
+      <Board n={3} src={{ label: 'reports/negative_result.md', href: report }}>
+        <ClosedLoop />
+        <Fragment slot="caption">
+          Swing-ups held in closed loop, same images and same planner. Left: episodes held out of 20, averaged over
+          training seeds; one LeWM has an encoder that sees three frames, and its twin shares LeHami’s single-frame
+          encoder. Right: 2 400 episodes per model for the variants that passed the cheap check, and their LeWM twins.
+        </Fragment>
+      </Board>
+      <p>
+        The LeWM that plans best here is the one whose encoder sees three frames. The second version of the LeHami
+        paper reports something close: LeWM with a three-frame encoder is more accurate on four of its five
+        environments, and the authors suggest giving LeHami a richer encoder.
+      </p>
+      <p>
+        The first diagnosis, mostly on one seed, suggests that each variant fails in its own way: V’s encoder seems to
+        fold the top and the bottom of the swing together, while K and VK rank their own plan above the optimal one,
+        which on the real pendulum is the other way round. The LeWM twin trained on the varied data shows the same
+        preference, so this may not be specific to the symplectic structure. Three first repairs did not change the
+        picture: training on 40-step rollouts instead of 8, planning with an ensemble that penalises disagreement, and
+        adding the planner’s own episodes to the training data.
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>What I take from it, and what comes next</h2>
+      <p>
+        The work is paused here, not concluded, and the most likely explanation is still something in my setup rather
+        than a limit of the model. One lesson already seems useful to me: a check of stability is necessary but not
+        sufficient. What planning needs is the right response to actions, along the plans the optimiser
+        visits, and that is something one can measure during training.
+      </p>
+      <p>
+        The next things I would try follow from the analysis above and from the paper’s own suggestions: learn the
+        momentum instead of computing it from four frames, so that it stays a velocity at high speed; add the response
+        to actions to what is measured, or trained, along the planner’s path; and try planning backward from the goal, which the paper also suggests.
+      </p>
+      <p class="soft">
+        Limits: one task, no friction, a weak motor; the per-variant diagnosis rests mostly on one training seed. This
+        is not a claim that LeHami cannot plan: the paper shows it can, on its own tasks.
+      </p>
+    </section>
+  </main>
+</Carnet>

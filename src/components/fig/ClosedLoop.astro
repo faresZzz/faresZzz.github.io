@@ -1,0 +1,44 @@
+---
+// Figure: closed-loop swing-ups held, LeWM twins against LeHami and its variants.
+// Numbers: least-action-wm, reports/negative_result.md, findings 2 and 3 (J1 and J1-bis).
+const W = 960, H = 330;
+const A = [
+  { label: 'LeWM, 3-frame encoder', v: 15, c: '#e8eaef' },
+  { label: 'LeWM twin', v: 6.8, c: '#e8eaef' },
+  { label: 'LeHami', v: 0, c: '#fc6255' },
+];
+const B = [
+  { label: 'LeWM twin of K', v: 144, c: '#e8eaef' },
+  { label: 'LeWM twin, varied data', v: 141, c: '#e8eaef' },
+  { label: 'LeHami K (kinetic energy)', v: 20, c: '#fc6255' },
+  { label: 'LeHami VK', v: 5, c: '#fc6255' },
+  { label: 'LeHami V (varied data)', v: 0, c: '#fc6255' },
+];
+const bar = (items: typeof A, x0: number, w: number, max: number, top: number, rowH: number, lab: number) =>
+  items.map((it, i) => ({ ...it, y: top + i * rowH, len: (it.v / max) * (w - lab - 60), x: x0 + lab }));
+const a = bar(A, 30, 420, 20, 80, 52, 130);
+const b = bar(B, 500, 440, 2400 / 10, 80, 42, 190); // scaled to 240 so the bars are visible; axis says so
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="cl-title cl-desc">
+  <title id="cl-title">Swing-ups held in closed loop</title>
+  <desc id="cl-desc">Left: with gradient planning over 81 frames, a LeWM whose encoder sees three frames holds the pendulum in 15 of 20 episodes on average, the LeWM twin that shares LeHami’s single-frame encoder in 6.8, LeHami in 0. Right: over 2400 episodes each, the LeWM twins hold 144 and 141, the LeHami variants K 20, VK 5 and V 0, although all nine LeHami models passed the cheap check.</desc>
+  <text class="t" x="30" y="30" font-size="14">LeHami against LeWM</text>
+  <text x="30" y="50" font-size="12">episodes held, out of 20</text>
+  {a.map((r) => (
+    <g>
+      <text x={r.x - 12} y={r.y + 20} text-anchor="end" font-size="13" fill={r.c}>{r.label}</text>
+      <rect x={r.x} y={r.y + 6} width={Math.max(r.len, 2)} height="22" fill={r.c} fill-opacity="0.8" rx="2" />
+      <text x={r.x + Math.max(r.len, 2) + 8} y={r.y + 22} font-size="13" class="t">{r.v}</text>
+    </g>
+  ))}
+  <text class="t" x="500" y="30" font-size="14">Variants that pass the cheap check</text>
+  <text x="500" y="50" font-size="12">episodes held, out of 2 400 each</text>
+  {b.map((r) => (
+    <g>
+      <text x={r.x - 12} y={r.y + 18} text-anchor="end" font-size="13" fill={r.c}>{r.label}</text>
+      <rect x={r.x} y={r.y + 4} width={Math.max(r.len, 2)} height="20" fill={r.c} fill-opacity="0.8" rx="2" />
+      <text x={r.x + Math.max(r.len, 2) + 8} y={r.y + 19} font-size="13" class="t">{r.v}</text>
+    </g>
+  ))}
+  <text x={W / 2} y={H - 12} text-anchor="middle" font-size="12">grey: unstructured LeWM models · red: symplectic LeHami models · same images, same planner</text>
+</svg>

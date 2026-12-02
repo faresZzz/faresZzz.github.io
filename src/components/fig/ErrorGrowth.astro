@@ -1,0 +1,57 @@
+---
+// Figure: how the rollout error grows, step by step, on the damped oscillators (mean ± s.e. over 5 seeds).
+import raw from '../../data/sld/pf2_damped_osc.csv?raw';
+import { readCsv, logTicks, fmt } from '../../lib/csv';
+import { ARMS } from './arms';
+
+const rows = readCsv(raw).map((r) => ({ arm: r.arm, step: +r.step, m: +r.mean, se: +r.se }));
+const W = 960, H = 380, L = 70, R = 220, T = 24, B = 50;
+const maxStep = 346;
+const lo = 0.002, hi = 5;
+const x = (s: number) => L + ((s - 1) / (maxStep - 1)) * (W - L - R);
+const y = (v: number) => T + (1 - (Math.log10(Math.max(v, lo)) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * (H - T - B);
+const shown = ['off', 'koop-bounded', 'koop-unit', 'ham', 'ham-D'];
+const series = ARMS.filter((a) => shown.includes(a.key)).map((a) => {
+  const pts = rows.filter((r) => r.arm === a.key).sort((p, q) => p.step - q.step);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.step).toFixed(1)} ${y(p.m).toFixed(1)}`).join(' ');
+  const band =
+    pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.step).toFixed(1)} ${y(p.m + p.se).toFixed(1)}`).join(' ') +
+    ' ' + [...pts].reverse().map((p) => `L${x(p.step).toFixed(1)} ${y(Math.max(p.m - p.se, lo)).toFixed(1)}`).join(' ') + ' Z';
+  const last = pts[pts.length - 1];
+  return { ...a, line, band, endY: y(last.m), endV: last.m };
+});
+// keep the end labels from overlapping
+const labels = [...series].sort((a, b) => a.endY - b.endY);
+for (let i = 1; i < labels.length; i++) if (labels[i].endY - labels[i - 1].endY < 18) labels[i].endY = labels[i - 1].endY + 18;
+const ticks = logTicks(lo, hi).filter((t) => [0.002, 0.01, 0.05, 0.1, 0.5, 1, 5].includes(+t.toPrecision(2)));
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="eg-title eg-desc" class="drawable">
+  <title id="eg-title">Rollout error over 346 steps on damped oscillators</title>
+  <desc id="eg-desc">All arms start with a small error that grows over the first hundred steps. The two arms that cannot lose energy as the true system does, the pure Hamiltonian arm and the Koopman arm of radius exactly one, end highest. The friction arm and the bounded Koopman arm end lower, and the free MLP lowest.</desc>
+  {ticks.map((t) => (
+    <g>
+      <line class="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />
+      <text x={L - 10} y={y(t) + 4} text-anchor="end" font-size="11">{fmt(t)}</text>
+    </g>
+  ))}
+  {[1, 100, 200, 300, 346].map((s) => (
+    <text x={x(s)} y={H - B + 20} text-anchor="middle" font-size="11">{s}</text>
+  ))}
+  <text x={(L + W - R) / 2} y={H - 8} text-anchor="middle" font-size="12">model steps (three periods of the slowest mode = 346)</text>
+  <text x={18} y={T + 6} font-size="12" transform={`rotate(-90 18 ${T + 6})`} text-anchor="end">error (log)</text>
+  {series.map((s) => (
+    <g>
+      <path d={s.band} fill={s.color} fill-opacity="0.15" />
+      <path d={s.line} fill="none" stroke={s.color} stroke-width="2" pathLength="1" class="draw" />
+    </g>
+  ))}
+  {labels.map((s) => (
+    <text x={W - R + 10} y={s.endY + 4} font-size="12" fill={s.color}>{s.label} · {fmt(s.endV)}</text>
+  ))}
+</svg>
+<style>
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  :global(.board.play) .draw { animation: draw 2.4s ease-out both; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { :global(.board.play) .draw { animation: none; } }
+</style>

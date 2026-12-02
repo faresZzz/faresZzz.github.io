@@ -1,0 +1,28 @@
+---
+// Top of a project page, in the style of academic project pages: centered title, author line, pill links.
+import type { ResearchProject } from '../data/research';
+import { profile } from '../data/profile';
+type Link = { label: string; href: string; icon: 'code' | 'doc' | 'paper' };
+interface Props { p: ResearchProject; subtitle: string; note?: string; links: Link[] } // note may contain links (trusted, written here)
+const { p, subtitle, note, links } = Astro.props;
+const icons = {
+  code: 'M8 7 3 12l5 5M16 7l5 5-5 5',
+  doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  paper: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+};
+---
+<header class="proj-hero">
+  <p class="label">{p.short} · {p.period}</p>
+  <h1>{p.title}</h1>
+  <p class="sub">{subtitle}</p>
+  <p class="who"><a href="/">{profile.name}</a> · independent research</p>
+  {note && <p class="note" set:html={note} />}
+  <nav class="pills" aria-label="Project links">
+    {links.map((l) => (
+      <a class="pill" href={l.href}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[l.icon]} /></svg>
+        {l.label}
+      </a>
+    ))}
+  </nav>
+</header>

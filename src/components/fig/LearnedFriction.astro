@@ -1,0 +1,48 @@
+---
+// Figure: the friction the Hamiltonian + friction arm learned, against the true value, per seed.
+import raw from '../../data/sld/figPF3_learned_friction.csv?raw';
+import { readCsv } from '../../lib/csv';
+import { CELLS } from './arms';
+
+const rows = readCsv(raw).map((r) => ({ cell: r.cell, seed: +r.seed, v: +r.eigenvalue, truth: +r.true_value }));
+const W = 960, H = 300, L = 230, R = 40, T = 30, B = 50;
+const hi = 0.7;
+const x = (v: number) => L + (v / hi) * (W - L - R);
+const order = ['osc_c0', 'osc_c010', 'pend_z0', 'pend_z010'];
+const rowH = (H - T - B) / order.length;
+const lanes = order.map((k, i) => {
+  const pts = rows.filter((r) => r.cell === k);
+  return {
+    label: CELLS.find((c) => c.key === k)!.label,
+    y: T + rowH * (i + 0.5),
+    truth: pts[0].truth,
+    pts: pts.map((p, j) => ({ ...p, dy: ((j % 5) - 2) * 4 })),
+  };
+});
+const ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="lf-title lf-desc">
+  <title id="lf-title">Learned friction against true friction</title>
+  <desc id="lf-desc">On the damped oscillators, every learned friction value lies between 0.095 and 0.104 against a true 0.1. On the undamped cells the learned values stay near zero. On the damped pendulum, whose true value is 0.626, three seeds find 0.58 to 0.60 and two find 0.40 and 0.23.</desc>
+  {ticks.map((t) => (
+    <g>
+      <line class="grid" x1={x(t)} x2={x(t)} y1={T - 6} y2={H - B + 6} />
+      <text x={x(t)} y={H - B + 24} text-anchor="middle" font-size="11">{t}</text>
+    </g>
+  ))}
+  <text x={(L + W - R) / 2} y={H - 8} text-anchor="middle" font-size="12">friction found by the model (eigenvalues of the learned D)</text>
+  {lanes.map((l) => (
+    <g>
+      <text x={L - 16} y={l.y + 4} text-anchor="end" font-size="13" class="t">{l.label}</text>
+      <line x1={x(l.truth)} x2={x(l.truth)} y1={l.y - 18} y2={l.y + 18} stroke="#83c167" stroke-width="2.5" />
+      <text x={x(l.truth) + 8} y={l.y - 12} font-size="11" fill="#83c167">true {+l.truth.toFixed(3)}</text>
+      {l.pts.map((p) => <circle cx={x(p.v)} cy={l.y + p.dy} r="4" fill="#f7d96f" fill-opacity="0.85" />)}
+    </g>
+  ))}
+  <g font-size="12">
+    <line x1={W - 250} x2={W - 236} y1={T - 12} y2={T - 12} stroke="#83c167" stroke-width="2.5" />
+    <text x={W - 230} y={T - 8}>true value</text>
+    <circle cx={W - 140} cy={T - 12} r="4" fill="#f7d96f" />
+    <text x={W - 130} y={T - 8}>one seed</text>
+  </g>
+</svg>

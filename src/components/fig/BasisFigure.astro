@@ -1,0 +1,51 @@
+---
+// Figure: a structure is a statement about a basis. Illustration (not data):
+// one undamped mode seen in the given coordinates (a tilted ellipse) and in its own basis (a circle).
+// The two numbers are measured: README of structured-latent-dynamics, "The diagnosis".
+const W = 960, H = 300, cy = 160, s = 92;
+const tilt = 0.6, a = 1.0, b = 0.42; // ellipse half-axes and tilt
+const N = 240;
+const ell = (t: number) => {
+  const x = a * Math.cos(t), y = b * Math.sin(t);
+  return [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)];
+};
+const path = (cx: number, f: (t: number) => number[]) =>
+  Array.from({ length: N + 1 }, (_, i) => {
+    const [q, p] = f((2 * Math.PI * i) / N);
+    return `${i ? 'L' : 'M'}${(cx + s * q).toFixed(1)} ${(cy - s * p).toFixed(1)}`;
+  }).join(' ') + ' Z';
+const L = 250, R = 710;
+const left = path(L, ell);
+const right = path(R, (t) => [Math.cos(t), Math.sin(t)]);
+// what a rotation block imposed in the given coordinates can draw: circles
+const leftCircle = path(L, (t) => [0.78 * Math.cos(t), 0.78 * Math.sin(t)]);
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="bf-title bf-desc">
+  <title id="bf-title">The same oscillation in two coordinate systems</title>
+  <desc id="bf-desc">In the coordinates the model is given, one mode traces a tilted ellipse, which a rotation block imposed in those coordinates cannot draw: the true operator sits 36 percent of its norm away from the model class. In the mode's own basis it traces a circle, and the distance is at machine precision.</desc>
+  <text class="t" x={L} y="30" text-anchor="middle" font-size="14">Coordinates the model is given</text>
+  <text class="t" x={R} y="30" text-anchor="middle" font-size="14">The system’s own basis</text>
+  {[L, R].map((cx) => (
+    <g>
+      <line class="axis" x1={cx - 120} y1={cy} x2={cx + 120} y2={cy} />
+      <line class="axis" x1={cx} y1={cy - 100} x2={cx} y2={cy + 96} />
+    </g>
+  ))}
+  <path d={leftCircle} fill="none" stroke="#58c4dd" stroke-width="1.2" stroke-dasharray="4 4" />
+  <path id="bf-l" d={left} fill="none" stroke="#e8eaef" stroke-width="1.6" />
+  <path id="bf-r" d={right} fill="none" stroke="#e8eaef" stroke-width="1.6" />
+  <path d={right} fill="none" stroke="#58c4dd" stroke-width="4" stroke-opacity="0.35" />
+  <circle r="4.5" fill="#f7d96f"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#bf-l" /></animateMotion></circle>
+  <circle r="4.5" fill="#f7d96f"><animateMotion dur="6s" repeatCount="indefinite"><mpath href="#bf-r" /></animateMotion></circle>
+  <text x={L} y={H - 32} text-anchor="middle" font-size="13">a rotation block here only draws circles (blue)</text>
+  <text class="t" x={L} y={H - 12} text-anchor="middle" font-size="13">distance to the model class: 36 % of the norm</text>
+  <text x={R} y={H - 32} text-anchor="middle" font-size="13">the block fits the orbit exactly</text>
+  <text class="t" x={R} y={H - 12} text-anchor="middle" font-size="13">distance: zero, up to rounding (2 × 10⁻¹⁵)</text>
+  <path d={`M ${L + 150} ${cy} C ${L + 220} ${cy - 40}, ${R - 220} ${cy - 40}, ${R - 150} ${cy}`} fill="none" stroke="#6b7280" stroke-width="1.2" marker-end="url(#bf-arrow)" />
+  <text x={(L + R) / 2} y={cy - 40} text-anchor="middle" font-size="12">change of basis</text>
+  <defs>
+    <marker id="bf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6b7280" />
+    </marker>
+  </defs>
+</svg>

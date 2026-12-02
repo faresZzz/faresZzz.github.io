@@ -1,207 +1,244 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { education, experience, profile, researchDirection, researchFraming, researchOpening, selfLearning, selfLearningIntro, skills } from '../data/profile';
-import { otherEngineering, projects } from '../data/projects';
-import '../styles/site.css';
+// Research home: hero with a moving figure, expertise, research cards with a real figure of each project,
+// motivation, experience, projects, education, contact. The look is the Clair style (src/styles/carnet.css).
+import Carnet from '../layouts/Carnet.astro';
+import { education, experience, motivation, profile, selfLearning } from '../data/profile';
+import { research } from '../data/research';
+import PhasePortraits from '../components/fig/PhasePortraits.astro';
+import PendulumSwing from '../components/fig/PendulumSwing.astro';
+import TraceRepair from '../components/fig/TraceRepair.astro';
+import HeroLandscape from '../components/fig/HeroLandscape.astro';
+
+const tags: Record<string, string[]> = {
+  sld: ['world models', 'Koopman', 'Hamiltonian', 'dynamics'],
+  'least-action-wm': ['JEPA', 'planning', 'symplectic', 'reproduction'],
+  cte: ['energy-based models', 'planning', 'formal verification'],
+};
+const lines: Record<string, string> = {
+  sld: 'Does building a law of motion into the predictor (Koopman modes, a Hamiltonian flow) help it on long rollouts? On small physical systems, the structured predictors have not beaten a plain network yet, and the measurements point to one reason: a structure fits only in the right coordinates.',
+  'least-action-wm': 'I reproduced LeHami, a symplectic world model, from its published code, then tested it on a harder planning task: swinging a pendulum up from images. In my setup it does not plan the swing-up yet. The work is in progress, and I have several leads on why.',
+  cte: 'I trained an energy to judge execution traces against a rule, and measured it against an exact checker. It judges unseen traces well. Using it to guide repairs works only part of the way so far, and first attempts to train it for that help a little.',
+};
+const pillars = [
+  {
+    verb: 'See',
+    cls: 'c1',
+    title: 'Perception under a compute budget',
+    body: 'Turning video into what matters for a decision, when the expensive model cannot run on every frame.',
+    proof: [
+      { text: 'Nokia Bell Labs: focus maps for cloud-gaming video, an estimated 5× cheaper than the per-frame model' },
+      { text: 'Vision Transformer and latent diffusion rebuilt from the papers', href: 'https://github.com/faresZzz/ViT_from_scratch' },
+    ],
+  },
+  {
+    verb: 'Predict',
+    cls: 'c2',
+    title: 'Dynamics and control of physical systems',
+    body: 'Models whose structure follows the physics: oscillations, energy, friction, and the torques that drive them.',
+    proof: [
+      { text: 'Degree in computer science and electronics' },
+      { text: 'A learned friction term that recovers the oscillators’ true friction within 5 %', href: '/research/sld/' },
+      { text: 'Planning a pendulum swing-up from images', href: '/research/least-action-wm/' },
+    ],
+  },
+  {
+    verb: 'Check',
+    cls: 'c3',
+    title: 'Verification of what a system must do',
+    body: 'Stating what a system must preserve, then building the instrument that catches it when it does not.',
+    proof: [
+      { text: 'Apple: formal verification of hardware designs, specifications turned into checks' },
+      { text: 'Learned energies measured against an exact checker', href: '/research/cte/' },
+    ],
+  },
+];
 ---
 
-<BaseLayout title="Farès Zaghouane — Machine Learning Research Engineer">
-  <main class="site-shell">
+<Carnet title="Farès Zaghouane · Machine Learning Research Engineer" path="/" current="home">
+  <main id="main" class="home">
     <header class="hero">
-      <nav class="top-nav" aria-label="Primary navigation">
-        <a href="#research">Research</a>
-        <a href="#experience">Experience</a>
-        <a href="#projects">Projects</a>
-        <a href="#learning">Learning</a>
-      </nav>
-
-      <div class="hero-grid">
-        <div>
-          <h1>{profile.name}</h1>
-          <p class="role-line">{profile.role} <span aria-hidden="true">·</span> <span class="credential">{profile.credential}</span></p>
-          <p class="lead">{profile.headline}</p>
-          <p class="summary" set:html={profile.summary} />
-          <div class="hero-actions" aria-label="Profile links">
-            <a class="button primary" href={profile.resume}>Resume</a>
-          </div>
-        </div>
-        <aside class="profile-card" aria-label="Contact and research interests">
-          <dl>
-            <div>
-              <dt>Location</dt>
-              <dd>{profile.location}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd><a href={`mailto:${profile.email}`} aria-label={`Email ${profile.name}`}>{profile.displayEmail}</a></dd>
-            </div>
-            <div>
-              <dt>GitHub</dt>
-              <dd><a href={profile.github}>github.com/faresZzz</a></dd>
-            </div>
-            <div>
-              <dt>LinkedIn</dt>
-              <dd><a href={profile.linkedin}>linkedin.com/in/fares-zaghouane</a></dd>
-            </div>
-            <div>
-              <dt>Languages</dt>
-              <dd>{profile.languages.join(' · ')}</dd>
-            </div>
-          </dl>
-          <div class="tag-list" aria-label="Research interests">
-            {profile.researchInterests.map((interest) => <span>{interest}</span>)}
-          </div>
-        </aside>
+      <div class="hero-text">
+        <p class="eyebrow">{profile.role} · {profile.credential} · {profile.location}</p>
+        <h1>What makes a learned model of the world <em>good enough to plan with</em>?</h1>
+        <p class="intro">
+          I’m <b>{profile.name}</b>. I work on world models: networks that learn how a scene evolves, so that an agent can try out actions in imagination before acting. When the agent plans, it calls the model’s predictor thousands of times for every decision, so the predictor decides both how good the plan is and how much it costs. My research asks how to build that predictor so that planning becomes more reliable for less computation. Before this research, I was a research intern at <b>Nokia Bell Labs</b> and at <b>Apple</b>. I am looking for a PhD on world
+          models, and for research engineer roles.
+        </p>
+        <p class="actions">
+          <a class="pill" href={profile.resume}>CV (PDF)</a>
+          <a class="pill ghost" href={profile.github}>GitHub</a>
+          <a class="pill ghost" href={`mailto:${profile.email}`}>Email</a>
+        </p>
       </div>
+      <figure class="hero-fig">
+        <HeroLandscape />
+      </figure>
     </header>
 
-    <section id="research" class="section">
-      <div class="section-heading">
-        <p class="eyebrow">Research</p>
-        <h2>Predictive representations for world models</h2>
-        <p class="research-framing">{researchFraming}</p>
-      </div>
-      <div class="research-grid">
-        {researchDirection.map((item) => (
-          <article class="plain-card">
-            <h3>{item.title}</h3>
-            <p set:html={item.body} />
-          </article>
-        ))}
-      </div>
-      <div class="research-approach">
-        <p class="research-opening">{researchOpening}</p>
-      </div>
-    </section>
-
-    <section id="experience" class="section split-section">
-      <div class="section-heading">
-        <p class="eyebrow">Experience</p>
-        <h2>Research and engineering experience</h2>
-      </div>
-      <div class="timeline">
-        {experience.map((item) => (
-          <article class="timeline-item">
-            <p class="period">{item.period}</p>
-            <h3>{item.role}</h3>
-            <p class="meta"><strong>{item.company}</strong> · {item.location}</p>
-            <p class="experience-summary">{item.summary}</p>
-            <ul>
-              {item.bullets.map((bullet) => <li>{bullet}</li>)}
-            </ul>
-          </article>
+    <section id="expertise" class="block">
+      <p class="eyebrow">1 · Expertise</p>
+      <h2>Three skills, aimed at one domain: <em>machines that move</em>.</h2>
+      <div class="grid3">
+        {pillars.map((x) => (
+          <div class="card flat pillar">
+            <p class={`pillar-n ${x.cls}`}>{x.verb}</p>
+            <h3>{x.title}</h3>
+            <p class="q">{x.body}</p>
+            <ul class="proof">{x.proof.map((pr) => <li>{pr.href ? <a href={pr.href}>{pr.text}</a> : pr.text}</li>)}</ul>
+          </div>
         ))}
       </div>
     </section>
 
-    <section id="projects" class="section">
-      <div class="section-heading wide">
-        <p class="eyebrow">Selected Projects</p>
-        <h2>From ML fundamentals to multimodal predictive systems</h2>
-        <p>The projects I learned the most from, and the ones that shaped the questions above. Private work is described at a high level, without code or data.</p>
-      </div>
-      <div class="project-grid">
-        {projects.map((project) => {
-          const hasPublicLink = Boolean(project.link);
-          const cardContent = (
-            <>
-              <div class="card-topline">
-                <span class="theme-label">{project.theme}</span>
-                <strong class={`status-badge ${project.status === 'Public' ? 'is-public' : 'is-quiet'}`}>{project.status}</strong>
-              </div>
-              <h3>{project.title}</h3>
-              <p>{project.description}</p>
-              <ul>
-                {project.highlights.map((highlight) => <li>{highlight}</li>)}
-              </ul>
-              <div class="stack">
-                {project.stack.map((item) => <span>{item}</span>)}
-              </div>
-              {hasPublicLink && <span class="text-link">View repository &rarr;</span>}
-            </>
-          );
-
-          return hasPublicLink ? (
-            <a class="project-card project-card-link" href={project.link} aria-label={`Open ${project.title} GitHub repository`}>
-              {cardContent}
-            </a>
-          ) : (
-            <article class="project-card">
-              {cardContent}
-            </article>
-          );
-        })}
-      </div>
-    </section>
-
-
-    <section class="section skills-section">
-      <div>
-        <p class="eyebrow">Skills</p>
-        <h2>Technical toolkit</h2>
-      </div>
-      <div class="toolkit-list">
-        {skills.map((group) => (
-          <div class="toolkit-row">
-            <h3>{group.category}</h3>
-            <div class="tag-list">
-              {group.items.map((skill) => <span>{skill}</span>)}
+    <section id="research" class="block">
+      <p class="eyebrow">2 · Research</p>
+      <h2>Three questions, one thread: <em>can you plan with it?</em></h2>
+      <p class="lead">
+        A planner needs two things from a world model: a predictor that rolls the state forward faithfully, and a cost it can follow down to the goal. The first two projects study the predictor, the third studies the cost. Each page explains the idea, the reasoning behind it, what I tried, and where the work stands.
+      </p>
+      <div class="grid3">
+        {research.map((r) => (
+          <a class="card" href={`/research/${r.slug}/`}>
+            <div class="thumb board" aria-hidden="true">
+              {r.slug === 'sld' && <PhasePortraits />}
+              {r.slug === 'least-action-wm' && <PendulumSwing />}
+              {r.slug === 'cte' && <TraceRepair />}
             </div>
+            <p class="meta-line">{r.short} · {r.period}</p>
+            <h3>{r.title}</h3>
+            <p class="q">{lines[r.slug]}</p>
+            <p class="tags">{tags[r.slug].map((t) => <span>{t}</span>)}</p>
+            <span class="more">Read · {r.readMinutes} min →</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="block">
+      <p class="eyebrow">3 · Motivation</p>
+      <h2>What drives me.</h2>
+      <div class="grid2">
+        {motivation.map((m) => (
+          <div class="card flat">
+            <h3>{m.title}</h3>
+            <p class="q">{m.body}</p>
           </div>
         ))}
       </div>
     </section>
 
-    <section class="section other-work">
-      <div class="section-heading">
-        <p class="eyebrow">Additional Work</p>
-        <h2>Engineering breadth</h2>
+    <section id="experience" class="block">
+      <p class="eyebrow">4 · Experience</p>
+      <h2>Two research internships.</h2>
+      <div class="grid2">
+        {experience.map((e) => (
+          <article class="card flat">
+            <p class="meta-line">{e.period} · {e.location}</p>
+            <h3>{e.company}</h3>
+            <p class="role">{e.role}</p>
+            <p class="q">{e.summary}</p>
+            <details>
+              <summary>What I did</summary>
+              <ul>{e.bullets.map((b) => <li>{b}</li>)}</ul>
+            </details>
+          </article>
+        ))}
       </div>
-      <ul class="inline-list">
-        {otherEngineering.map((item) => <li>{item}</li>)}
-      </ul>
     </section>
 
-    <section id="learning" class="section learning-section">
-      <div class="section-heading wide">
-        <p class="eyebrow">Learning</p>
-        <h2>Self-taught, from the papers</h2>
-        <p>{selfLearningIntro}</p>
+    <section id="learning" class="block">
+      <p class="eyebrow">5 · Learning</p>
+      <h2>Self-taught, from the papers.</h2>
+      <p class="lead">
+        Most of the machine learning I use, I learned project by project: pick something to build, read the original
+        papers behind it, and write the mathematics myself.
+      </p>
+      <div class="grid3">
+        {selfLearning.filter((s) => !s.link.startsWith('#')).map((s) => (
+          <a class="card" href={s.link}>
+            <h3>{s.topic}</h3>
+            <p class="q">{s.how}</p>
+            <span class="more">{s.project} →</span>
+          </a>
+        ))}
       </div>
-      <div class="learn-list">
-        {selfLearning.map((item) => (
-          <div class="learn-row">
-            <h3>{item.topic}</h3>
-            <p>{item.how}</p>
-            <a href={item.link}>{item.project} &rarr;</a>
+    </section>
+
+    <section id="education" class="block">
+      <p class="eyebrow">6 · Education</p>
+      <h2>Degrees.</h2>
+      <div class="grid3">
+        {education.map((d) => (
+          <div class="card flat">
+            <p class="meta-line">{d.period}</p>
+            <h3>{d.degree}</h3>
+            <p class="q">{d.school} · {d.location}</p>
           </div>
         ))}
       </div>
-
-      <div class="degrees">
-        <h3 class="degrees-title">Degrees</h3>
-        <div class="timeline">
-          {education.map((item) => (
-            <article class="timeline-item compact">
-              <p class="period">{item.period}</p>
-              <h3>{item.degree}</h3>
-              <p class="meta">{item.school} · {item.location}</p>
-              {item.courses.length > 0 && <p class="courses">{item.courses.join(' · ')}</p>}
-            </article>
-          ))}
-        </div>
-      </div>
+      <p class="lead small">Languages: {profile.languages.join(' · ')}</p>
     </section>
 
-    <footer class="footer">
-      <p>Farès Zaghouane <span class="footer-note">· Anonymous visit counts, no cookies.</span></p>
-      <div>
-        <a href={profile.github}>GitHub</a>
-        <a href={profile.linkedin}>LinkedIn</a>
-        <a href={`mailto:${profile.email}`} aria-label={`Email ${profile.name}`}>{profile.displayEmail}</a>
-      </div>
-    </footer>
-
-    <a class="crawler-trap" href="/crawler-trap/" rel="nofollow" aria-hidden="true" tabindex="-1">crawler trap</a>
+    <section id="contact" class="block contact">
+      <p class="eyebrow">7 · Contact</p>
+      <h2>Open to PhD positions and research engineer roles on <em>world models</em>.</h2>
+      <p class="actions">
+        <a class="pill" href={`mailto:${profile.email}`}>Write to me</a>
+        <a class="pill ghost" href={profile.linkedin}>LinkedIn</a>
+        <a class="pill ghost" href={profile.github}>GitHub</a>
+      </p>
+    </section>
   </main>
-</BaseLayout>
+</Carnet>
+
+<style>
+  .home { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem 3rem; font-family: var(--font-ui); }
+  .hero { padding: 5rem 0 4rem; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 3rem; align-items: center; }
+  .hero-text { display: flex; flex-direction: column; gap: 1.3rem; }
+  .hero-fig { margin: 0; }
+  .hero-fig svg { width: 100%; height: auto; }
+  @media (max-width: 52rem) { .hero { grid-template-columns: 1fr; } .hero-fig { max-width: 520px; } }
+  .hero h1 { font-family: var(--font-body); font-weight: 400; font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.12; letter-spacing: -0.01em; }
+  .hero h1 em, .block h2 em { font-style: italic; color: var(--em); }
+  .intro { font-size: 1.12rem; line-height: 1.65; color: var(--ink-soft); max-width: 44rem; }
+  .intro b { color: var(--ink); font-weight: 600; }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .pill.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+  .pill.ghost:hover { border-color: var(--ink-soft); background: transparent; }
+
+  .block { padding: 4.5rem 0 1rem; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 1.2rem; scroll-margin-top: 4rem; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-soft); }
+  .block h2 { font-family: var(--font-body); font-weight: 400; font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.15; max-width: 46rem; letter-spacing: -0.01em; }
+  .lead { color: var(--ink-soft); font-size: 1.05rem; max-width: 46rem; line-height: 1.6; }
+  .lead.small { font-size: 0.92rem; }
+
+  .grid3, .grid2 { display: grid; gap: 1rem; margin-top: 0.6rem; }
+  .grid3 { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+  .grid2 { grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); }
+  @media (max-width: 34rem) { .grid2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 14px;
+    padding: 1.3rem 1.35rem; display: flex; flex-direction: column; gap: 0.6rem;
+    text-decoration: none; color: inherit; transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  a.card:hover { border-color: var(--link); transform: translateY(-2px); }
+  @media (prefers-reduced-motion: reduce) { a.card:hover { transform: none; } }
+  .card h3 { font-family: var(--font-ui); font-weight: 600; font-size: 1.15rem; line-height: 1.3; }
+  .card .q { font-family: var(--font-body); color: var(--ink-soft); font-size: 0.98rem; line-height: 1.6; }
+  .card .role { color: var(--ink); font-size: 0.95rem; }
+  .meta-line { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-soft); letter-spacing: 0.02em; }
+  .thumb { margin: 0; background: var(--page); border: 1px solid var(--rule); border-radius: 10px; padding: 0.4rem; overflow: hidden; }
+  .thumb :global(svg) { width: 100%; height: auto; display: block; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .tags span { font-family: var(--font-mono); font-size: 0.72rem; padding: 0.15rem 0.5rem; border: 1px solid var(--rule); border-radius: 6px; color: var(--ink-soft); }
+  .more { margin-top: auto; color: var(--link); font-size: 0.9rem; }
+  details summary { cursor: pointer; color: var(--link); font-size: 0.9rem; padding: 0.2rem 0; }
+  details ul { margin: 0.5rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.4rem; font-family: var(--font-body); font-size: 0.93rem; color: var(--ink-soft); }
+  .contact { padding-bottom: 3rem; }
+  .pillar-n { font-family: var(--font-body); font-style: italic; font-size: 1.6rem; line-height: 1; }
+  .pillar-n.c1 { color: var(--c1, #1f78b4); }
+  .pillar-n.c2 { color: var(--c2, #d08c00); }
+  .pillar-n.c3 { color: var(--c3, #3d8c2c); }
+  .proof { margin: 0.2rem 0 0; padding-left: 1.05rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; color: var(--ink-soft); }
+  .proof a { color: var(--link); }
+</style>

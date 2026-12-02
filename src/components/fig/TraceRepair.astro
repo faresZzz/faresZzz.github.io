@@ -1,0 +1,53 @@
+---
+// Figure: a faulty trace, the rule it breaks, and a repair one gesture at a time. Illustration, not data.
+const W = 960, H = 300;
+const rows = [
+  { label: 'faulty trace', ev: ['coin', 'button', 'wait', 'wait', 'wait'], bad: [2, 3], fix: [] as number[] },
+  { label: 'round 1', ev: ['coin', 'button', 'wait', 'coffee', 'wait'], bad: [], fix: [3] },
+  { label: 'repaired (d = 1)', ev: ['coin', 'button', 'wait', 'coffee', 'wait'], bad: [], fix: [3] },
+];
+const x0 = 200, cw = 116, ch = 40;
+const tokens = rows[0].ev.length;
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="tr-title tr-desc">
+  <title id="tr-title">Judging and repairing a trace against a rule</title>
+  <desc id="tr-desc">The rule says coffee must come at most two gestures after the button. In the faulty trace the two gestures after the button are both waits, so coffee is never served in time. A solver that follows the energy changes one gesture per round, here the fourth (a wait becomes coffee), and the exact checker certifies the repaired trace.</desc>
+  <text class="t" x={x0} y="30" font-size="14">rule: after <tspan fill="#58c4dd">button</tspan>, <tspan fill="#f7d96f">coffee</tspan> within 2 gestures</text>
+  {[rows[0], rows[2]].map((r, ri) => {
+    const y = 70 + ri * 120;
+    return (
+      <g>
+        <text x={x0 - 16} y={y + 26} text-anchor="end" font-size="13" class="t">{r.label}</text>
+        {r.ev.map((e, i) => {
+          const isFix = r.fix.includes(i), isBad = r.bad.includes(i);
+          const stroke = isFix ? '#83c167' : isBad ? '#fc6255' : '#262b36';
+          const fill = e === 'button' ? '#58c4dd' : e === 'coffee' ? '#f7d96f' : '#e8eaef';
+          return (
+            <g>
+              <rect x={x0 + i * cw} y={y} width={cw - 12} height={ch} rx="5" fill="#161a21" stroke={stroke} stroke-width={isFix || isBad ? 2 : 1} />
+              <text x={x0 + i * cw + (cw - 12) / 2} y={y + 25} text-anchor="middle" font-size="13" fill={fill}>{e}</text>
+            </g>
+          );
+        })}
+        {ri === 0 && (
+          <g>
+            <path d={`M ${x0 + cw + 52} ${y + ch + 8} q ${cw * 1.5} 34 ${cw * 3} 0`} fill="none" stroke="#fc6255" stroke-width="1.4" />
+            <text x={x0 + cw * 2.5 + 52} y={y + ch + 40} text-anchor="middle" font-size="12" fill="#fc6255">no coffee in the 2 gestures after the button: the rule is broken, the energy is high</text>
+          </g>
+        )}
+        {ri === 1 && (
+          <text x={x0 + cw * 2.5 + 52} y={y + ch + 24} text-anchor="middle" font-size="12" fill="#83c167">one gesture changed: the exact checker certifies it, the energy is low</text>
+        )}
+      </g>
+    );
+  })}
+  <g class="pulse">
+    <path d={`M ${x0 + 3 * cw + 52} ${70 + ch + 50} L ${x0 + 3 * cw + 52} ${190 - 6}`} stroke="#83c167" stroke-width="2" marker-end="url(#tr-arrow)" />
+  </g>
+  <defs>
+    <marker id="tr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#83c167" />
+    </marker>
+  </defs>
+  <text x={W - 12} y={H - 10} text-anchor="end" font-size="11">illustration; the study’s machines have 7 to 10 states and 6 event names</text>
+</svg>

@@ -1,0 +1,79 @@
+---
+// Figure: what each structure can represent on a damped oscillator.
+// Illustration computed from the equations (not experimental data):
+// truth  z(t) = e^{-γt} R(t) z0 ; Koopman block r R(θ) with r = e^{-γΔ} ; leapfrog keeps area ;
+// leapfrog + friction half-steps e^{-γΔ/2} on each side.
+const gamma = 0.06;
+const turns = 4;
+const T = turns * 2 * Math.PI;
+const W = 960, H = 300, PW = W / 4, s = 88, cy = 160;
+
+type Pt = [number, number];
+const truth = (t: number): Pt => [Math.exp(-gamma * t) * Math.cos(t), -Math.exp(-gamma * t) * Math.sin(t)];
+const circle = (t: number): Pt => [Math.cos(t), -Math.sin(t)];
+
+const toXY = (cx: number, [q, p]: Pt) => [cx + s * q, cy - s * p] as const;
+const pathOf = (cx: number, f: (t: number) => Pt, n = 600) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const [x, y] = toXY(cx, f((T * i) / n));
+    return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+
+const step = 0.45; // Δ, one model step
+const steps = Math.floor(T / step);
+const dotsOf = (cx: number, f: (t: number) => Pt) =>
+  Array.from({ length: steps + 1 }, (_, k) => toXY(cx, f(k * step)));
+
+// a small cloud of nearby initial states, before and after: its area is phase-space volume
+const rho = 0.16;
+const blob = (cx: number, center: Pt, radius: number) => {
+  const [x, y] = toXY(cx, center);
+  return { x, y, r: s * radius };
+};
+const endTruth = truth(T);
+const shrink = Math.exp(-gamma * T);
+
+const panels = [
+  { title: 'True system', sub: 'friction removes energy', color: '#e8eaef', f: truth, end: blob(0, endTruth, rho * shrink), discrete: false },
+  { title: 'Koopman block, r ≤ 1', sub: 'can shrink: follows', color: '#58c4dd', f: truth, end: blob(0, endTruth, rho * shrink), discrete: true },
+  { title: 'Hamiltonian step', sub: 'keeps volume: cannot follow', color: '#fc6255', f: circle, end: blob(0, circle(T), rho), discrete: true },
+  { title: 'Hamiltonian + learned friction', sub: 'loses volume: follows', color: '#f7d96f', f: truth, end: blob(0, endTruth, rho * shrink), discrete: true },
+].map((p, i) => {
+  const cx = PW * i + PW / 2;
+  const [ex, ey] = toXY(cx, p.f === circle ? circle(T) : endTruth);
+  return {
+    ...p,
+    cx,
+    d: pathOf(cx, p.f),
+    truthD: pathOf(cx, truth),
+    dots: p.discrete ? dotsOf(cx, p.f) : [],
+    start: blob(cx, [1, 0], rho),
+    end: { x: ex, y: ey, r: p.end.r },
+  };
+});
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="pp-title pp-desc">
+  <title id="pp-title">Four phase portraits of a damped oscillator</title>
+  <desc id="pp-desc">The true system spirals inward. A Koopman block with radius below one and a Hamiltonian step with learned friction follow the spiral. A pure Hamiltonian step stays on a circle and keeps the area of a small cloud of states, so it cannot follow.</desc>
+  {panels.map((p, i) => (
+    <g>
+      <text class="t" x={p.cx} y="28" text-anchor="middle" font-size="14">{p.title}</text>
+      <text x={p.cx} y="47" text-anchor="middle" font-size="12">{p.sub}</text>
+      <line class="axis" x1={p.cx - 112} y1={cy} x2={p.cx + 112} y2={cy} />
+      <line class="axis" x1={p.cx} y1={cy - 100} x2={p.cx} y2={cy + 100} />
+      <text class="math" x={p.cx + 104} y={cy - 6} font-size="13">q</text>
+      <text class="math" x={p.cx + 6} y={cy - 92} font-size="13">p</text>
+      {i > 0 && <path d={p.truthD} fill="none" stroke="#6b7280" stroke-width="1" stroke-dasharray="3 4" />}
+      <path id={`pp-path-${i}`} d={p.d} fill="none" stroke={p.color} stroke-width={i === 0 ? 1.6 : 1.2} stroke-opacity={p.discrete ? 0.45 : 0.9} />
+      {p.dots.map(([x, y]) => <circle cx={x} cy={y} r="1.6" fill={p.color} />)}
+      <circle cx={p.start.x} cy={p.start.y} r={p.start.r} fill="none" stroke={p.color} stroke-width="1" stroke-dasharray="2 2" />
+      <circle cx={p.end.x} cy={p.end.y} r={p.end.r} fill={p.color} fill-opacity="0.35" stroke={p.color} stroke-width="1" />
+      <circle r="4.5" fill={p.color}>
+        <animateMotion dur="9s" repeatCount="indefinite" rotate="0">
+          <mpath href={`#pp-path-${i}`} />
+        </animateMotion>
+      </circle>
+    </g>
+  ))}
+  <text x={W - 12} y={H - 10} text-anchor="end" font-size="11">illustration from the equations, not data</text>
+</svg>
