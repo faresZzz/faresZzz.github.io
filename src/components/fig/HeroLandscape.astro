@@ -1,0 +1,172 @@
+---
+// Hero figure of the research home: an illustration, not data. It mixes the ideas of the three projects:
+// a neuron whose dendrite reaches the present state (where the inspiration comes from); the latent space drawn
+// as an energy landscape (CTE); from the present state, imagined futures fan out and fade (planning rolls the
+// predictor out many times); the chosen plan descends to the goal and turns in as a damped spiral (SLD).
+// Two layers: the static drawing, and a separate overlay for the moving dot, so the browser never has to
+// repaint the mesh while the dot moves (repainting it caused a visible flicker).
+interface Props { dark?: boolean; labels?: boolean }
+const { dark = false, labels = false } = Astro.props;
+const W = 560, H = 350;
+const g = { x: 0.75, y: 0.55 }; // goal, bottom of the main valley
+const E = (x: number, y: number) =>
+  0.16 * (x * x + y * y) - 0.95 * Math.exp(-((x - g.x) ** 2 + (y - g.y) ** 2) / 0.55) + 0.4 * Math.exp(-((x + 0.2) ** 2 + (y + 0.9) ** 2) / 0.35);
+const dE = (x: number, y: number) => {
+  const h = 1e-3;
+  return [(E(x + h, y) - E(x - h, y)) / (2 * h), (E(x, y + h) - E(x, y - h)) / (2 * h)];
+};
+const cx = 300, cy = 205, S = 62, A = Math.PI / 7, Hz = 90;
+const P = (x: number, y: number, z = E(x, y)) => [cx + (x - y) * Math.cos(A) * S, cy + (x + y) * Math.sin(A) * S - z * Hz];
+const f1 = (v: number) => v.toFixed(1);
+
+// mesh, grouped into a few colour bands (one path per band keeps the drawing light)
+const lo = -2, hi = 2, n = 26, bands = 10;
+const lerp = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const cLow = [245, 158, 56], cMid = [222, 64, 140], cHigh = [112, 84, 235];
+const bandColor = (k: number) => {
+  const t = k / (bands - 1);
+  return `rgb(${(t < 0.5 ? lerp(cLow, cMid, t / 0.5) : lerp(cMid, cHigh, (t - 0.5) / 0.5)).join(',')})`;
+};
+const bandPaths: string[][] = Array.from({ length: bands }, () => []);
+for (let i = 0; i <= n; i++) {
+  const u = lo + ((hi - lo) * i) / n;
+  for (let j = 0; j < n; j++) {
+    const v0 = lo + ((hi - lo) * j) / n, v1 = lo + ((hi - lo) * (j + 1)) / n;
+    for (const [a, b] of [[[u, v0], [u, v1]], [[v0, u], [v1, u]]]) {
+      const p0 = P(a[0], a[1]), p1 = P(b[0], b[1]);
+      const z = (E(a[0], a[1]) + E(b[0], b[1])) / 2;
+      const k = Math.min(bands - 1, Math.max(0, Math.floor(((z + 0.75) / 1.45) * bands)));
+      bandPaths[k].push(`M${f1(p0[0])} ${f1(p0[1])}L${f1(p1[0])} ${f1(p1[1])}`);
+    }
+  }
+}
+const mesh = bandPaths.map((d, k) => ({ d: d.join(''), c: bandColor(k) }));
+
+// the chosen plan: descent plus a slow rotation around the goal (a damped mode)
+const start = { x: -1.6, y: 0.35 };
+const plan: number[][] = [];
+{
+  let x = start.x, y = start.y;
+  for (let k = 0; k < 1100; k++) {
+    plan.push([x, y]);
+    const [gx, gy] = dE(x, y);
+    const rx = x - g.x, ry = y - g.y, near = Math.exp(-(rx * rx + ry * ry) / 1.6);
+    const s = 0.03 * (1 - 0.92 * near);
+    x += s * -gx + 0.05 * near * -ry - 0.004 * near * rx;
+    y += s * -gy + 0.05 * near * rx - 0.004 * near * ry;
+  }
+}
+const toPts = (pts: number[][], lift = 0.02) => pts.map(([x, y]) => P(x, y, E(x, y) + lift));
+const toD = (pts: number[][]) => pts.map((p, i) => `${i ? 'L' : 'M'}${f1(p[0])} ${f1(p[1])}`).join('');
+const planPts = toPts(plan);
+const planD = toD(planPts);
+// ghosts of the plan: where the agent will be, drawn larger as they go further into the future
+const ghosts = [120, 260, 430, 650].map((i, k) => ({ p: planPts[i], r: 3.5 + k * 1.4, o: 0.8 - k * 0.15 }));
+// imagined futures: other rollouts from the present, fading as they go further ahead
+const futures: { d: string; a: number[]; b: number[] }[] = [];
+for (const a of [-1.2, -0.75, -0.3, 0.55, 1.0, 1.45]) {
+  let x = start.x, y = start.y;
+  const pts: number[][] = [];
+  for (let k = 0; k < 80; k++) {
+    pts.push([x, y]);
+    const [gx, gy] = dE(x, y);
+    x += 0.03 * Math.cos(0.5 + a) - 0.01 * gx;
+    y += 0.03 * Math.sin(0.5 + a) - 0.01 * gy;
+  }
+  const sp = toPts(pts);
+  futures.push({ d: toD(sp), a: sp[0], b: sp[sp.length - 1] });
+}
+const s0 = P(start.x, start.y, E(start.x, start.y) + 0.02);
+const gP = P(g.x, g.y, E(g.x, g.y) + 0.02);
+
+// neuron, top left: one dendrite grows to the present state and touches it; the others branch around
+const soma = [62, 64];
+const branches: string[] = [];
+const grow = (x: number, y: number, ang: number, len: number, depth: number, sign = 1) => {
+  if (depth === 0) return;
+  const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+  branches.push(`M${f1(x)} ${f1(y)}Q${f1((x + x2) / 2 + sign * 4)} ${f1((y + y2) / 2 - sign * 4)} ${f1(x2)} ${f1(y2)}`);
+  grow(x2, y2, ang - 0.5, len * 0.7, depth - 1, -sign);
+  grow(x2, y2, ang + 0.42, len * 0.66, depth - 1, sign);
+};
+for (const a of [-2.4, -1.7, -1.0, 2.7]) grow(soma[0], soma[1], a, 18, 4);
+// the reaching dendrite: a curve from the soma to the present state, with small side twigs
+const mid = [(soma[0] + s0[0]) / 2 + 30, (soma[1] + s0[1]) / 2 - 18];
+const reach = `M${soma[0]} ${soma[1]}Q${f1(mid[0])} ${f1(mid[1])} ${f1(s0[0] - 4)} ${f1(s0[1] - 4)}`;
+const qb = (t: number) => [
+  (1 - t) ** 2 * soma[0] + 2 * (1 - t) * t * mid[0] + t * t * (s0[0] - 4),
+  (1 - t) ** 2 * soma[1] + 2 * (1 - t) * t * mid[1] + t * t * (s0[1] - 4),
+];
+for (const [t, ang, len] of [[0.35, -0.6, 16], [0.55, 1.4, 14], [0.75, -0.3, 11], [0.88, 1.1, 9]]) {
+  const [x, y] = qb(t);
+  grow(x, y, ang, len, 2);
+}
+
+const ink = dark
+  ? { bg0: '#1a1c2b', bg1: '#0b0c12', neuron: '#a8f0ff', soma: '#c9f6ff', plan: '#fff3c4', now: '#f3f4f8', fut: '#e9ecf5', goal: '#ffd166', meshOp: 0.7, label: '#c7cbd6' }
+  : { bg0: '', bg1: '', neuron: '#1d8fb0', soma: '#1d8fb0', plan: '#1d2230', now: '#1d2230', fut: '#2f6fb3', goal: '#d9822b', meshOp: 0.55, label: '#545c6e' };
+const id = dark ? 'hd' : 'hl';
+---
+<div class="hl-wrap" style="position:relative">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${id}-title ${id}-desc`}>
+    <title id={`${id}-title`}>Planning in a learned latent space</title>
+    <desc id={`${id}-desc`}>A neuron reaches with one dendrite toward the present state, a point on a landscape that stands for a learned latent space and its energy. From that point, faint imagined futures fan out and fade; the chosen plan descends the landscape, its future positions drawn as growing ghosts, and turns inward as a damped spiral to the goal, marked as a target at the bottom of the valley. An illustration of world models that plan: imagined futures, an energy to descend, and structured dynamics.</desc>
+    <defs>
+      {dark && (
+        <radialGradient id={`${id}-bg`} cx="55%" cy="55%" r="75%">
+          <stop offset="0%" stop-color={ink.bg0} />
+          <stop offset="100%" stop-color={ink.bg1} />
+        </radialGradient>
+      )}
+      {futures.map((f, i) => (
+        <linearGradient id={`${id}-f${i}`} gradientUnits="userSpaceOnUse" x1={f.a[0]} y1={f.a[1]} x2={f.b[0]} y2={f.b[1]}>
+          <stop offset="0" stop-color={ink.fut} stop-opacity="0.85" />
+          <stop offset="1" stop-color={ink.fut} stop-opacity="0" />
+        </linearGradient>
+      ))}
+      <filter id={`${id}-soft`} x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation={dark ? 3 : 1.6} result="b" />
+        <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    {dark && <rect x="0" y="0" width={W} height={H} rx="18" fill={`url(#${id}-bg)`} />}
+    <g fill="none" stroke-width="0.9" stroke-opacity={ink.meshOp}>
+      {mesh.map((m) => <path d={m.d} stroke={m.c} />)}
+    </g>
+    <g fill="none" stroke-width="1.6" stroke-dasharray="3 4" stroke-linecap="round">
+      {futures.map((f, i) => <path d={f.d} stroke={`url(#${id}-f${i})`} />)}
+    </g>
+    <path d={planD} fill="none" stroke={ink.plan} stroke-width="2.2" stroke-linecap="round" filter={`url(#${id}-soft)`} />
+    {ghosts.map((q) => <circle cx={q.p[0]} cy={q.p[1]} r={q.r} fill="none" stroke={ink.plan} stroke-width="1.2" stroke-opacity={q.o} />)}
+    <g filter={`url(#${id}-soft)`}>
+      <circle cx={gP[0]} cy={gP[1]} r="13" fill="none" stroke={ink.goal} stroke-width="1.2" stroke-opacity="0.6" />
+      <circle cx={gP[0]} cy={gP[1]} r="8" fill="none" stroke={ink.goal} stroke-width="1.5" />
+      <circle cx={gP[0]} cy={gP[1]} r="3.5" fill={ink.goal} />
+    </g>
+    <g fill="none" stroke={ink.neuron} stroke-width="1.4" stroke-linecap="round" filter={`url(#${id}-soft)`}>
+      {branches.map((d) => <path d={d} />)}
+      <path d={reach} stroke-width="1.8" />
+    </g>
+    <circle cx={soma[0]} cy={soma[1]} r="8" fill={ink.soma} filter={`url(#${id}-soft)`} />
+    <circle cx={s0[0]} cy={s0[1]} r="9" fill="none" stroke={ink.now} stroke-width="1.2" stroke-opacity="0.5" />
+    <circle cx={s0[0]} cy={s0[1]} r="5" fill={ink.now} />
+    {labels && (
+      <g fill={ink.label} font-family="IBM Plex Sans, system-ui, sans-serif">
+        <text x={s0[0] - 14} y={s0[1] + 24} text-anchor="middle" style="font-size:13px">now</text>
+        <text x={gP[0] + 18} y={gP[1] + 26} style="font-size:13px">goal</text>
+      </g>
+    )}
+  </svg>
+  <svg class="hl-overlay" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none">
+    <path id={`${id}-planpath`} d={planD} fill="none" stroke="none" />
+    <circle r="4.2" fill={dark ? '#ffffff' : '#1d2230'}>
+      <animateMotion dur="14s" repeatCount="indefinite" calcMode="linear"><mpath href={`#${id}-planpath`} /></animateMotion>
+    </circle>
+  </svg>
+</div>
+<style>
+  .hl-wrap { position: relative; }
+  .hl-wrap svg { display: block; width: 100%; height: auto; }
+  .hl-overlay { position: absolute; inset: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .hl-overlay { display: none; } }
+</style>

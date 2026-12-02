@@ -49,17 +49,12 @@ export const motivation = [
   {
     title: 'The question I keep coming back to',
     body:
-      'How can a machine learn, from what it sees, a model of the world good enough to plan and act with, and how do you tell when that model can be trusted? World models move learning from describing what is there to predicting what happens next, and the predictor is where much of that plays out.',
-  },
-  {
-    title: 'Where my expertise comes from',
-    body:
-      'Two halves of the same problem. Perception under constraint: at Nokia Bell Labs I built video models that find what matters in each frame within a compute budget. Dynamics and control: I studied computer science and electronics, verified hardware at Apple by reasoning about reachable states, and my research looks at the stability of latent predictors. Robotics and autonomous driving are where the two meet.',
+      'How can a machine learn, from what it sees, a model of the world good enough to plan with, and at what cost? Planning means imagining many futures before each decision, so the predictor that rolls the model forward is where most of the computation goes. I want to find the structure that makes those imagined futures more reliable and cheaper, rather than buying reliability with size.',
   },
   {
     title: 'Ideas from other fields',
     body:
-      'I like borrowing structure from elsewhere: dynamical systems and control for modes and stability, energy-based models for what a planner should optimize, adaptive neuron models from neuroscience, formal verification for stating what a system must preserve. I want a PhD to take one of these links far enough to give a clear answer.',
+      'I like borrowing structure from elsewhere: dynamical systems and control for modes and stability, energy-based models for what a planner should optimize, adaptive neuron models from neuroscience as a source of design ideas, formal verification for stating what a system must preserve. I want to keep exploring these links and find out which ones help a world model plan.',
   },
 ];
 
@@ -76,12 +71,12 @@ export const experience = [
     role: 'Research Intern (MSc thesis) · Predictive models for cloud gaming',
     period: 'Aug 2025 - Feb 2026',
     summary:
-      'An under-specified research problem from the start: the first question was not which model to use, but what the system should predict and how to measure whether it helps. The target became dense focus maps predicted from cloud-gaming video, so bandwidth and visual quality go to the regions that matter. The design aimed at a strict per-frame latency budget. A team of three: two research engineers supervising, and me.',
+      'The problem was under-specified from the start. Before choosing a model, we had to decide what the system should predict and how to measure whether it helps. The target became dense focus maps predicted from cloud-gaming video, so that bandwidth and visual quality go to the regions that matter. The design aimed at a strict per-frame latency budget. We were three: two research engineers who supervised me, and me.',
     bullets: [
-      'No dataset existed for the task. With my supervisor, I spent several weeks designing a metric that makes training possible without hand-annotated ground truth. I built the data engine on my own: about 2,000 keyframes annotated semi-manually (clicks plus generated masks) were used to fine-tune a vision-language model that drives an automatic labeling pipeline for the corpus (about two hours of gameplay from 12 games across four genres), without months of manual labeling.',
-      'The approach chosen first was a JEPA-style model that propagates the latent state to predict the next focus maps directly. It was dropped under the per-frame latency, compute and dataset-size constraints, and the teacher-student pipeline below is what came out of that constraint.',
-      'Built the teacher-student focus-map prediction pipeline: Grounding DINO for semantic anchoring, RAFT optical flow for temporal propagation, and a lightweight correction network for the dense focus maps. Along the way I also tried state-space models and Mamba Vision encoders. In the hybrid I kept, the heavy semantic model runs on one frame in eight and motion carries the maps in between, about 5× cheaper by my estimate than running the semantic model on every frame.',
-      'Designed the pseudo-supervision setup, tracked temporal drift across pipeline modes, and built the evaluation protocol for dense maps. On overlap with the pseudo-labels, the hybrid beats the motion-only and saliency-only baselines at about a fifth of the cost of the semantic-only model.',
+      'No dataset existed for the task. With my supervisor, I spent several weeks designing a metric that makes training possible without hand-annotated ground truth. I built the data engine on my own. About 2,000 keyframes annotated by hand were used to fine-tune a vision-language model, which then labeled the rest of the corpus automatically (about two hours of gameplay from 12 games across four genres). That saved months of manual labeling.',
+      'The first approach was a JEPA-style model that propagates the latent state to predict the next focus maps directly. We dropped it because of the per-frame latency, the compute and the size of the dataset we could build. The teacher-student pipeline below came out of those constraints.',
+      'I built the teacher-student pipeline that predicts the focus maps: Grounding DINO for semantic anchoring, RAFT optical flow for temporal propagation, and a lightweight correction network for the dense maps. Along the way I also tried state-space models and Mamba Vision encoders. In the hybrid I kept, the heavy semantic model runs on one frame in eight and motion carries the maps in between, about 5× cheaper by my estimate than running the semantic model on every frame.',
+      'I designed the pseudo-supervision setup, tracked temporal drift across pipeline modes, and built the evaluation for dense maps. On overlap with the pseudo-labels, the hybrid beats the motion-only and saliency-only baselines at about a fifth of the cost of the semantic-only model.',
     ],
   },
   {
@@ -90,12 +85,11 @@ export const experience = [
     role: 'Design Verification Research Intern · Formal verification of hardware IPs',
     period: 'Oct 2022 - Jul 2023',
     summary:
-      'Objective: generalize formal verification workflows for hardware IPs by describing state transitions from input/output events, at a higher abstraction level than cycle-by-cycle RTL timing. A research project inside a 30-person design-verification team, carried out mainly by me with one engineer supervising.',
+      'The goal was to generalize formal verification workflows for hardware IPs by describing state transitions from input/output events, at a higher abstraction level than cycle-by-cycle RTL timing. It was a research project inside a 30-person design-verification team. I carried out most of it, in a pair with an engineer who also supervised me, under my internship manager.',
     bullets: [
-      'Modeled IP behavior with finite-state machines and event-based abstractions, so long-running processes could be reasoned about without expanding every low-level timing step.',
-      'Used model checking for behaviors that simulation cannot cover exhaustively; working with formal properties changed how I think about reachable states, specifications, and what it means for a system to fail.',
-      'Built Python tooling that generates Verilog/SystemVerilog assertions from high-level specifications: FSM-level specifications feed the model checker directly. I applied it to several industrial designs that had already been verified by hand, with bugs injected on purpose to test it.',
-      'The event-based abstraction sets the level at which reachable states are specified. Model checking operates there rather than at the cycle level, which changed which properties were practical to verify.',
+      'I modeled IP behavior with finite-state machines and event-based abstractions, so that we could reason about long-running processes without expanding every low-level timing step.',
+      'I used model checking for behaviors that simulation cannot cover exhaustively. Working with formal properties changed how I think about reachable states, about specifications, and about what it means for a system to fail.',
+      'I built Python tooling that generates Verilog/SystemVerilog assertions from high-level specifications, so that FSM-level specifications feed the model checker directly. I applied it to several industrial designs that had already been verified by hand, with bugs injected on purpose to test it.',
     ],
   },
 ];
@@ -130,37 +124,37 @@ export const selfLearningIntro =
 export const selfLearning = [
   {
     topic: 'The machine learning canon',
-    how: 'Rebuilt from a hand-written autograd engine up to diffusion, optimal transport and the geometry of representations: 52 course notebooks, a 123-module library, and 196 catalogued references behind them.',
+    how: 'I rebuilt it from a hand-written autograd engine up to diffusion, optimal transport and the geometry of representations: 52 course notebooks, with a 123-module library behind them.',
     project: 'Machine Learning from Scratch',
     link: 'https://github.com/faresZzz/machine_learning_from_scratch',
   },
   {
     topic: 'Transformers and language models',
-    how: 'Wrote a GPT-2-style model against Attention Is All You Need and the GPT-1, GPT-2 and GPT-3 papers, from tokenization to pretraining, generation and fine-tuning.',
+    how: 'I wrote a GPT-2-style model against Attention Is All You Need and the GPT-1, GPT-2 and GPT-3 papers, from tokenization to pretraining, generation and fine-tuning.',
     project: 'GPT-2 from Scratch',
     link: 'https://github.com/faresZzz/GPT-2_from_scratch',
   },
   {
     topic: 'Vision and self-supervised learning',
-    how: 'Built a Vision Transformer for supervised, masked-autoencoder and DINO-style training, and compared four ways of encoding position (learned, sine-cosine, RoPE, RoPE2D).',
+    how: 'I built a Vision Transformer for supervised, masked-autoencoder and DINO-style training, and compared four ways of encoding position (learned, sine-cosine, RoPE, RoPE2D).',
     project: 'Vision Transformer from Scratch',
     link: 'https://github.com/faresZzz/ViT_from_scratch',
   },
   {
     topic: 'Generative models',
-    how: 'Reconstructed latent diffusion as a system: VAE, CLIP-style text conditioning, U-Net denoiser and DDPM sampler, each traced back to its paper.',
+    how: 'I rebuilt latent diffusion as a whole system: VAE, CLIP-style text conditioning, U-Net denoiser and DDPM sampler, each traced back to its paper.',
     project: 'Stable Diffusion from Scratch',
     link: 'https://github.com/faresZzz/Stable_Diffusion_from_scratch',
   },
   {
     topic: 'Reinforcement learning and world models',
-    how: 'Implemented 25 algorithms on one shared runtime, from tabular Q-learning to Dreamer, MuZero and an action-conditioned JEPA world model that plans with CEM.',
+    how: 'I implemented 25 algorithms on one shared runtime, from tabular Q-learning to Dreamer, MuZero and an action-conditioned JEPA world model that plans with CEM.',
     project: 'RL from Scratch',
     link: 'https://github.com/faresZzz/RL_from_scratch',
   },
   {
     topic: 'Doing research end to end',
-    how: 'Two research projects, still in progress, run on my own from the question to the protocol and the code, with negative results reported as they come.',
+    how: 'Three research projects run on my own, from the question to the protocol, the code and the write-up, with negative results reported as they come.',
     project: 'Research projects',
     link: '#research',
   },

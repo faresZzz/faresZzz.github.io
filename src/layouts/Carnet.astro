@@ -1,0 +1,67 @@
+---
+// Layout of the research site ("carnet de recherche"): top bar, one reading column, footer.
+import BaseLayout from './BaseLayout.astro';
+import '../styles/carnet.css';
+import { profile } from '../data/profile';
+
+interface Props {
+  title: string;
+  description?: string;
+  path?: string;
+  current?: 'home' | 'research';
+  nav?: { href: string; label: string; key: string }[]; // /industry/ passes its own menu
+  homeHref?: string;
+  knowsAbout?: string[];
+}
+const { title, description, path = '/', current, nav: navProp, homeHref = '/', knowsAbout } = Astro.props;
+const nav = navProp ?? [
+  { href: '/', label: 'Home', key: 'home' },
+  { href: '/#research', label: 'Research', key: 'research' },
+  { href: profile.resume, label: 'CV', key: 'cv' },
+];
+---
+
+<BaseLayout title={title} description={description} path={path} ogTitle={title} knowsAbout={knowsAbout}>
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap"
+    />
+  </Fragment>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="name" href={homeHref}>{profile.name}</a>
+    <nav aria-label="Main">
+      {nav.map((item) => (
+        <a href={item.href} aria-current={current === item.key ? 'page' : undefined}>{item.label}</a>
+      ))}
+    </nav>
+  </header>
+  <slot />
+  <footer class="footer">
+    <span>{profile.name} · {profile.location}</span>
+    <span>
+      <a href={`mailto:${profile.email}`}>Email</a> ·
+      <a href={profile.github}>GitHub</a> ·
+      <a href={profile.linkedin}>LinkedIn</a>
+    </span>
+  </footer>
+  <script is:inline>
+    // Figures animate when they come into view; readers who ask for less motion get still figures.
+    (function () {
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var boards = document.querySelectorAll('.board');
+      if (still) {
+        document.querySelectorAll('.board svg').forEach(function (s) { if (s.pauseAnimations) s.pauseAnimations(); });
+        return;
+      }
+      if (!('IntersectionObserver' in window)) { boards.forEach(function (b) { b.classList.add('play'); }); return; }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('play'); io.unobserve(e.target); } });
+      }, { threshold: 0.35 });
+      boards.forEach(function (b) { io.observe(b); });
+    })();
+  </script>
+</BaseLayout>

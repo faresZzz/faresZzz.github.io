@@ -1,21 +1,39 @@
-// Industry version of the site (/industry/). Same facts as profile.ts and projects.ts,
-// told for a hiring manager: experience and results first, plain-language context, research summarized.
+// Industry version of the site (/industry/), same look as the research site (Carnet layout).
+// Told for engineers, researchers and recruiters at companies: action verbs, results first, plain context.
+// Strings marked "html" may contain <b> for company names; they are written here, never user input.
 
 export const industryProfile = {
   resume: '/industry/Fares_Zaghouane_Resume.pdf',
-  headline:
-    'I take open machine learning problems and turn them into systems that run. My work spans deep learning, computer vision, reinforcement learning and formal verification.',
-  summary:
-    'At <strong>Nokia Bell Labs</strong> I started from a problem with no dataset and no agreed metric, and built a video pipeline for cloud gaming that predicts which parts of each frame matter to the player, so bandwidth can go there. At <strong>Apple</strong> I built Python tooling that turns high-level specifications into formal checks for hardware designs. On my own time I rebuild the methods I use from the papers and the mathematics up, which is how I learned most of what I know.',
+  headline: 'I build machine learning for systems that <em>see and move</em>.',
+  subline:
+    'Machine learning research engineer (MSc EPFL). I take open problems from the first metric to a working model: video perception under a compute budget at <b>Nokia Bell Labs</b>, formal verification tooling at <b>Apple</b>, and world models that plan from images in my own research.',
   lookingFor:
-    'I am looking for research engineer and machine learning engineer roles in teams that do AI research.',
+    'I am looking for a team that builds machine learning for real systems, in robotics, autonomous driving or AI research, where getting the model right also means understanding the system it describes.',
 };
+
+export const capabilities = [
+  {
+    verb: 'See',
+    title: 'Vision and video under a compute budget',
+    html: 'At <b>Nokia Bell Labs</b>, I designed and built a video pipeline that finds what matters in each frame. There was no dataset and no metric to start from. The pipeline combines detection, optical flow and a fine-tuned vision-language model so that the heavy model runs on one frame in eight, an estimated 5× compute saving.',
+  },
+  {
+    verb: 'Predict',
+    title: 'Models of physical dynamics',
+    html: 'My first degree is in computer science and electronics. In my own research I built and compared physics-structured predictors (Koopman, Hamiltonian) for world models, and a gradient-based planner that swings a pendulum up from camera images with a learned world model.',
+  },
+  {
+    verb: 'Check',
+    title: 'Systems that do what they must',
+    html: 'At <b>Apple</b>, I built Python tooling that turns high-level specifications into formal checks for hardware designs. I kept the habit in machine learning: I write down what must hold, test on data the model never saw, and make sure each test fails on a deliberately broken version.',
+  },
+];
 
 export const keyFigures = [
   { value: '2', label: 'industrial research internships, at Nokia Bell Labs and Apple' },
-  { value: '~5×', label: 'estimated cost cut, versus running the semantic model on every frame' },
+  { value: '~5×', label: 'estimated compute saving, versus running the semantic model on every frame' },
   { value: '12 games', label: 'about two hours of gameplay labeled automatically by a data engine I built' },
-  { value: '25', label: 'reinforcement-learning algorithms rebuilt from scratch, up to Dreamer and MuZero' },
+  { value: '25', label: 'reinforcement-learning algorithms implemented from scratch, up to Dreamer and MuZero' },
 ];
 
 export const industryExperience = [
@@ -27,10 +45,10 @@ export const industryExperience = [
     plain:
       'Cloud gaming streams the game as video, and bandwidth is limited. The model predicts which parts of each frame matter to the player, so the encoder can spend its bits there.',
     bullets: [
-      'Started from an open problem, with no dataset and no agreed way to measure success. With my supervisor, I designed a metric that makes training possible without hand-labeled data.',
-      'Built the data engine on my own: about 2,000 keyframes annotated semi-manually (clicks plus generated masks) were used to fine-tune a vision-language model that drives an automatic labeling pipeline for about two hours of gameplay from 12 games across four genres, without months of manual labeling.',
-      'Built the prediction pipeline: Grounding DINO for the semantics, RAFT optical flow for motion, and a lightweight correction network. The heavy semantic model runs on one frame in eight, which makes the pipeline about 5× cheaper by my estimate, and it beats the motion-only and saliency-only baselines.',
-      'Compared this design with a JEPA-style predictor and with state-space models under the latency, compute and data constraints.',
+      'Framed an open research problem, with no dataset and no success metric, as a trainable task; co-designed the training metric with my supervisor.',
+      'Built the data engine on my own: fine-tuned a vision-language model on about 2,000 hand-annotated keyframes to label about two hours of gameplay automatically (12 games, 4 genres).',
+      'Built the prediction pipeline (Grounding DINO, RAFT optical flow, lightweight correction network): the heavy model runs on one frame in eight, an estimated 5× compute saving, and the pipeline beats the motion-only and saliency-only baselines.',
+      'Started from a JEPA-style predictor and dropped it under the latency, compute and data constraints; tested state-space models along the way.',
     ],
     team: 'Team of three: two research engineers and me.',
   },
@@ -40,13 +58,13 @@ export const industryExperience = [
     role: 'Design Verification Research Intern · Formal verification of hardware',
     period: 'Oct 2022 - Jul 2023',
     plain:
-      'A bug in a chip is very expensive to fix once it is manufactured, so designs are checked mathematically before. The project aimed to let engineers write those checks at a higher level than individual clock cycles.',
+      'A bug in a chip is very expensive to fix once it is manufactured, so designs are checked mathematically first. The project aimed to let engineers write those checks at a higher level than individual clock cycles.',
     bullets: [
-      'Built a Python framework that turns finite-state-machine specifications into Verilog and SystemVerilog assertions for a commercial model checker.',
-      'Applied it to several industrial designs that had already been verified by hand, with bugs injected on purpose to test it.',
+      'Built a Python framework that turns finite-state-machine specifications into Verilog and SystemVerilog assertions for a model checker.',
+      'Validated it on several industrial designs already verified by hand, with bugs injected on purpose.',
       'Modeled hardware behavior with event-based abstractions, so long-running processes can be checked without expanding every clock cycle.',
     ],
-    team: 'A research project inside a 30-person design-verification team, carried out mainly by me with one engineer supervising.',
+    team: 'A research project inside a 30-person design-verification team, carried out mainly by me, in a pair with an engineer who also supervised me, under my internship manager.',
   },
 ];
 
@@ -56,7 +74,7 @@ export const industryProjects = [
     status: 'Public',
     plain: 'A reinforcement-learning library and course, written from the papers.',
     result:
-      '25 algorithms on one shared runtime, from Q-learning to PPO, SAC, Dreamer and MuZero. On HalfCheetah-v5, SAC and TD3 reach about 10k return and DDPG about 11k near 1M steps.',
+      '25 algorithms on one shared runtime, from Q-learning to PPO, SAC, Dreamer and MuZero. On HalfCheetah-v5, SAC reaches about 10k return after about 1M steps (one seeded run).',
     stack: ['PyTorch', 'Reinforcement learning', 'World models', 'MuJoCo / Gymnasium'],
     link: 'https://github.com/faresZzz/RL_from_scratch',
   },
@@ -71,23 +89,30 @@ export const industryProjects = [
   },
   {
     title: 'Structured Latent Dynamics',
-    status: 'In progress',
-    plain:
-      'Research question: does giving the predictor of a world model an explicit dynamical structure make its long-horizon predictions more stable?',
+    status: 'Public',
+    plain: 'Physics-shaped predictors for world models: can built-in laws of motion keep long-range forecasts on track?',
     result:
-      'A controlled comparison of structured and generic predictors (MLP, transformer, selective SSM) on coupled oscillators, with paired runs and an oracle-basis control.',
+      'Built and compared Koopman-style and Hamiltonian predictors against a standard network on simulated mechanical systems. The learned friction term recovers the oscillators’ true friction within 5 %.',
     stack: ['JEPA world models', 'Dynamical systems', 'Controlled experiments'],
     link: 'https://github.com/faresZzz/structured-latent-dynamics',
   },
   {
     title: 'Constrained Trace EBM',
-    status: 'In progress',
-    plain:
-      'Research question: can a learned energy score whether the execution of a system respects a formal specification?',
+    status: 'Public',
+    plain: 'A learned scoring model that checks whether a system’s execution follows a rule, and helps repair it when it does not.',
     result:
-      'Evaluated on machines never seen in training, against an exact symbolic checker, with decision thresholds fixed before the runs.',
+      'On 60 machines never seen in training, its verdict flips at exactly the right deadline for 98.6 % of traces, with every answer checked by an exact symbolic verifier.',
     stack: ['Energy-based models', 'Formal verification', 'Held-out evaluation'],
     link: 'https://github.com/faresZzz/constrained-trace-ebm',
+  },
+  {
+    title: 'least-action-wm',
+    status: 'Public',
+    plain: 'Planning from pixels with a learned world model: swing a pendulum up and hold it, from images only.',
+    result:
+      'Reproduced a recent world-model paper from its code (11 of 12 key numbers), built a gradient-based planner, and traced each model’s planning failures to their cause.',
+    stack: ['JEPA world models', 'Planning', 'PyTorch', 'Reproduction'],
+    link: 'https://github.com/faresZzz/least-action-wm',
   },
   {
     title: 'GPT-2 from Scratch',
@@ -100,7 +125,7 @@ export const industryProjects = [
   {
     title: 'Stable Diffusion from Scratch',
     status: 'Public',
-    plain: 'Latent diffusion rebuilt piece by piece, to see how it actually works.',
+    plain: 'Latent diffusion rebuilt piece by piece, to see how it works.',
     result: 'VAE, CLIP-style text conditioning, U-Net denoiser and DDPM sampler, each traced back to its paper.',
     stack: ['PyTorch', 'Diffusion models', 'Computer vision'],
     link: 'https://github.com/faresZzz/Stable_Diffusion_from_scratch',
@@ -126,27 +151,6 @@ export const industrySkills = [
   },
 ];
 
-export const industryMotivation = [
-  {
-    title: 'The domain I build toward',
-    body:
-      'Perception and control for systems that move: robots, autonomous vehicles, machines. First see the scene from video, then predict how it will evolve and act on it. My background covers both halves: video perception under a compute budget at Nokia Bell Labs, and dynamics, control and verification from my degree in computer science and electronics, my work at Apple and my research on world models.',
-  },
-  {
-    title: 'A hard problem I tackled',
-    body:
-      'At Nokia Bell Labs the task had no dataset and no definition of success. With my supervisor I first designed a metric the model could be trained against without hand labels. Then I built a data engine that labeled about two hours of gameplay from some 2,000 semi-manually annotated keyframes. The first model I chose, a JEPA-style predictor, did not fit the latency and compute budget, so I dropped it and designed a lighter hybrid that runs the heavy model on one frame in eight.',
-  },
-  {
-    title: 'What I am looking for',
-    body:
-      'A research team building models that see and act in the physical world, in robotics or autonomous driving, where getting the model right also means understanding the system it describes.',
-  },
-];
-
-export const industryLearningIntro =
-  'Most of what I use, I learned on my own, project by project: I chose something to build, read the original papers behind it, and worked the mathematics out myself instead of treating the library as a black box.';
-
 export const industryEducation = [
   {
     school: 'EPFL',
@@ -159,5 +163,33 @@ export const industryEducation = [
     location: 'Lyon, France',
     degree: "Diplôme d'Ingénieur, Computer Science (Software Engineering & Big Data)",
     period: '2021 - 2026',
+  },
+];
+
+// The three research projects, told for a company reader (shown with a figure on /industry/).
+export const industryResearch = [
+  {
+    key: 'sld',
+    title: 'Physics-aware forecasting models',
+    problem: 'Learned models that forecast a physical system can drift away from it over long horizons.',
+    built: 'Designed and compared four forecasting designs (a standard network, Koopman-style, Hamiltonian, and Hamiltonian with learned friction) with the same data and training budget on simulated mechanical systems, five seeds each.',
+    result: 'No physics-shaped design that has to be learned beats the standard network yet; a design whose physics assumption is broken does clearly worse, and the friction model reads off the oscillators’ true friction within 5 %.',
+    link: 'https://github.com/faresZzz/structured-latent-dynamics',
+  },
+  {
+    key: 'least-action-wm',
+    title: 'Planning motion from camera images',
+    problem: 'Plan a pendulum swing-up from camera images with a learned world model: an 8-second plan with a motor too weak to lift it directly.',
+    built: 'Reproduced a recent research model from its published code, wrote a gradient-based planner, and added diagnostics of how the model responds to actions.',
+    result: 'The best standard world model holds the swing-up in 15 of 20 runs on average; the physics-structured one does not yet in my setup. Work in progress.',
+    link: 'https://github.com/faresZzz/least-action-wm',
+  },
+  {
+    key: 'cte',
+    title: 'Checking and repairing system behaviour',
+    problem: 'Tell whether a machine’s execution follows a timing rule, and repair it when it does not.',
+    built: 'Trained a small energy-based scoring model, with an exact checker as ground truth and a repair search on top of the model.',
+    result: 'On 60 machines never seen in training, as the rule is tightened or relaxed, its verdict changes at exactly the right deadline for 98.6 % of executions. Guided by the model, the repair search finds the shortest fix for 35 % of faulty executions so far, against 100 % when guided by the exact checker.',
+    link: 'https://github.com/faresZzz/constrained-trace-ebm',
   },
 ];

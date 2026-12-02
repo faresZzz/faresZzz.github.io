@@ -1,0 +1,75 @@
+---
+// Figure: the swing-up task, simulated with the true physics (illustration, not a planner of the study).
+// 1 kg, 1 m pendulum, no friction, torque at most 0.41 × m g L. A textbook energy-pumping controller
+// pushes in the direction of motion until the energy of the top is reached, then a PD law holds it.
+const g = 9.81, Lp = 1, m = 1, dt = 0.005, umax = 0.41 * m * g * Lp;
+const frames = 81, frameDt = 0.1; // the study's horizon: 81 frames, 0.1 s apart
+const Etop = m * g * Lp;
+let th = 0.05, w = 0;
+const th_s: number[] = [], u_s: number[] = [];
+const per = Math.round(frameDt / dt);
+for (let i = 0; i < frames * per; i++) {
+  const E = 0.5 * m * Lp * Lp * w * w - m * g * Lp * Math.cos(th);
+  const d = Math.atan2(Math.sin(th - Math.PI), Math.cos(th - Math.PI));
+  const u = Math.abs(d) < 0.35 ? Math.max(-umax, Math.min(umax, -40 * d - 10 * w)) : umax * Math.sign(w || 1) * Math.sign(Etop - E);
+  if (i % per === 0) { th_s.push(th); u_s.push(u / (m * g * Lp)); }
+  w += dt * (-(g / Lp) * Math.sin(th) + u / (m * Lp * Lp));
+  th += dt * w;
+}
+// unwrap angle for the trace, in units of π
+const thUnwrapped = th_s.map((t) => t / Math.PI);
+
+const W = 960, H = 330;
+// left: the pendulum
+const px = 170, py = 165, R = 115;
+const deg = th_s.map((t) => ((t * 180) / Math.PI).toFixed(1));
+const keyTimes = th_s.map((_, i) => (i / (frames - 1)).toFixed(4)).join(';');
+// right: angle and torque traces
+const X0 = 380, X1 = W - 40;
+const tx = (i: number) => X0 + (i / (frames - 1)) * (X1 - X0);
+const yA = (v: number) => 40 + (1 - (v + 1) / 2.2) * 150; // angle in [-1, 1.2]π
+const yU = (v: number) => 265 - v * 45; // torque in [-0.5, 0.5]
+const angPath = thUnwrapped.map((v, i) => `${i ? 'L' : 'M'}${tx(i).toFixed(1)} ${yA(v).toFixed(1)}`).join(' ');
+const uPath = u_s.map((v, i) => `${i ? 'L' : 'M'}${tx(i).toFixed(1)} ${yU(v).toFixed(1)}`).join(' ');
+const reachIdx = thUnwrapped.findIndex((v) => Math.abs(Math.abs(v) - 1) < 0.08);
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="ps-title ps-desc">
+  <title id="ps-title">Swinging a weak pendulum up</title>
+  <desc id="ps-desc">A pendulum whose motor gives at most 0.41 times the torque of its weight starts hanging at rest. Pushing at full torque in the direction of motion, it swings higher on each pass and reaches the top after about four seconds, then is held there. The torque trace stays saturated at plus or minus 0.41 during the pumping.</desc>
+  <!-- pendulum -->
+  <circle cx={px} cy={py} r={R} fill="none" stroke="#262b36" stroke-dasharray="3 5" />
+  <rect x={px - 16} y={py - R - 16} width="32" height="32" fill="#83c167" fill-opacity="0.15" stroke="#83c167" stroke-opacity="0.6" />
+  <text x={px} y={py - R - 24} text-anchor="middle" font-size="12" fill="#83c167">goal: hold the top</text>
+  <g>
+    <line x1={px} y1={py} x2={px} y2={py + R} stroke="#e8eaef" stroke-width="3" />
+    <circle cx={px} cy={py + R} r="11" fill="#f7d96f" />
+    <animateTransform attributeName="transform" type="rotate" dur="8.1s" repeatCount="indefinite" calcMode="linear"
+      values={deg.map((d) => `${d} ${px} ${py}`).join(';')} keyTimes={keyTimes} />
+  </g>
+  <circle cx={px} cy={py} r="4" fill="#9aa1b0" />
+  <text x={px} y={H - 16} text-anchor="middle" font-size="12">motor at most 0.41 × the torque of the weight</text>
+
+  <!-- traces -->
+  <text class="t" x={X0} y="26" font-size="13">angle (top = ±π)</text>
+  <line class="grid" x1={X0} x2={X1} y1={yA(1)} y2={yA(1)} />
+  <line class="grid" x1={X0} x2={X1} y1={yA(-1)} y2={yA(-1)} />
+  <line class="axis" x1={X0} x2={X1} y1={yA(0)} y2={yA(0)} />
+  <text x={X0 - 8} y={yA(1) + 4} text-anchor="end" font-size="11">π</text>
+  <text x={X0 - 8} y={yA(0) + 4} text-anchor="end" font-size="11">0</text>
+  <text x={X0 - 8} y={yA(-1) + 4} text-anchor="end" font-size="11">−π</text>
+  <path d={angPath} fill="none" stroke="#f7d96f" stroke-width="2" />
+  {reachIdx > 0 && <text x={tx(reachIdx) + 6} y={yA(1) - 8} font-size="11" fill="#83c167">top reached, then held</text>}
+
+  <text class="t" x={X0} y="208" font-size="13">torque (× weight torque)</text>
+  <line class="grid" x1={X0} x2={X1} y1={yU(0.41)} y2={yU(0.41)} />
+  <line class="grid" x1={X0} x2={X1} y1={yU(-0.41)} y2={yU(-0.41)} />
+  <line class="axis" x1={X0} x2={X1} y1={yU(0)} y2={yU(0)} />
+  <text x={X0 - 8} y={yU(0.41) + 4} text-anchor="end" font-size="11">0.41</text>
+  <text x={X0 - 8} y={yU(-0.41) + 4} text-anchor="end" font-size="11">−0.41</text>
+  <path d={uPath} fill="none" stroke="#58c4dd" stroke-width="1.6" />
+  <line y1="36" y2="292" stroke="#e8eaef" stroke-opacity="0.5" stroke-width="1">
+    <animate attributeName="x1" from={X0} to={X1} dur="8.1s" repeatCount="indefinite" />
+    <animate attributeName="x2" from={X0} to={X1} dur="8.1s" repeatCount="indefinite" />
+  </line>
+  {[0, 20, 40, 60, 80].map((i) => <text x={tx(i)} y={H - 16} text-anchor="middle" font-size="11">{(i * frameDt).toFixed(0)} s</text>)}
+</svg>

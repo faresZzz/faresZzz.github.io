@@ -4,7 +4,7 @@ const {
   robots,
   path = '/',
   ogTitle = 'Farès Zaghouane — Machine Learning Research Engineer',
-  description = 'I work on the predictor of JEPA world models: the module that moves a latent state forward in time, and the one whose behavior shapes whether planning on top of it holds up. Research internships at Nokia Bell Labs and Apple.',
+  description = 'I work on world models, and on the predictor an agent calls thousands of times when it plans: how to make planning more reliable for less computation. Research internships at Nokia Bell Labs and Apple.',
   knowsAbout = [
     'World models',
     'JEPA predictors',
@@ -63,6 +63,7 @@ const jsonLd = JSON.stringify({
     <script type="application/ld+json" set:html={jsonLd} />
 
     <title>{title}</title>
+    <slot name="head" />
 
     <!-- Mesure d'audience anonyme (GoatCounter) : sans cookie, pas sur la page piège à robots -->
     {!robots && (

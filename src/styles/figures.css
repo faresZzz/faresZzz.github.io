@@ -1,0 +1,37 @@
+/* What a page needs to show the project figures (shared with /industry/, which does not load carnet.css). */
+.board { margin: 0; background: transparent; color: #1d2230; }
+.board svg { display: block; width: 100%; height: auto; }
+.board text { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 13px; }
+.board text:not([fill]) { fill: #5b6475; }
+.board text.t { fill: #1d2230; }
+.board text.math { font-family: "Literata", Georgia, serif; font-style: italic; fill: #1d2230; }
+.board .axis { stroke: #e1e4ea; stroke-width: 1; fill: none; }
+.board .grid { stroke: #e1e4ea; stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+.board .box { fill: #f6f7f9; stroke: #e1e4ea; stroke-width: 1.2; }
+.board .wire { fill: none; stroke: #9aa1b0; stroke-width: 1.4; }
+.board .flow { fill: none; stroke-width: 2; stroke-dasharray: 5 9; animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+@media (prefers-reduced-motion: reduce) { .board .flow { animation: none; } }
+.board text.halo { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+:root svg [fill="#e8eaef"] { fill: #1d2230; }
+:root svg [stroke="#e8eaef"] { stroke: #1d2230; }
+:root svg [fill="#9aa1b0"] { fill: #5b6475; }
+:root svg [stroke="#9aa1b0"] { stroke: #5b6475; }
+:root svg [fill="#58c4dd"] { fill: #1f78b4; }
+:root svg [stroke="#58c4dd"], :root svg [style*="#58c4dd"] { stroke: #1f78b4 !important; }
+:root svg [fill="#f7d96f"] { fill: #d08c00; }
+:root svg [stroke="#f7d96f"], :root svg [style*="#f7d96f"] { stroke: #d08c00 !important; }
+:root svg [fill="#fc6255"] { fill: #d1452f; }
+:root svg [stroke="#fc6255"], :root svg [style*="#fc6255"] { stroke: #d1452f !important; }
+:root svg [fill="#83c167"] { fill: #3d8c2c; }
+:root svg [stroke="#83c167"], :root svg [style*="#83c167"] { stroke: #3d8c2c !important; }
+:root svg [fill="#5cd0b3"] { fill: #138a72; }
+:root svg [stroke="#5cd0b3"] { stroke: #138a72; }
+:root svg [fill="#9a72ac"] { fill: #7a4f95; }
+:root svg [stroke="#9a72ac"] { stroke: #7a4f95; }
+:root svg [fill="#6b7280"] { fill: #8a91a0; }
+:root svg [stroke="#6b7280"] { stroke: #9aa1b0; }
+:root svg [fill="#161a21"] { fill: #f6f7f9; }
+:root svg [stroke="#262b36"] { stroke: #dfe3ea; }
+:root svg [stroke="#3a4150"] { stroke: #c9ced8; }
+:root svg [fill="#0e1014"] { fill: #ffffff; }

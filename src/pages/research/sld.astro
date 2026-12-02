@@ -1,0 +1,268 @@
+---
+import Carnet from '../../layouts/Carnet.astro';
+import ProjectHero from '../../components/ProjectHero.astro';
+import Board from '../../components/Board.astro';
+import PhasePortraits from '../../components/fig/PhasePortraits.astro';
+import CoupledOscillators from '../../components/fig/CoupledOscillators.astro';
+import BasisFigure from '../../components/fig/BasisFigure.astro';
+import LongHorizonDots from '../../components/fig/LongHorizonDots.astro';
+import SldArch from '../../components/arch/SldArch.astro';
+import LearnedFriction from '../../components/fig/LearnedFriction.astro';
+import { bySlug } from '../../data/research';
+
+const p = bySlug('sld');
+const blob = p.repo + '/blob/master';
+const assets = p.repo + '/tree/master/assets';
+---
+
+<Carnet title={`${p.title} · Farès Zaghouane`} description={p.summary[0]} path="/research/sld/" current="research">
+  <main id="main" class="proj">
+    <ProjectHero
+      p={p}
+      subtitle="Building physical structure into the predictor of a world model, tested on systems where the truth is known"
+      note={'Started in July 2026. In October, <a href="https://arxiv.org/abs/2610.15267">LeHami</a> (Yalovetzky, Balestriero and LeCun) explored a closely related idea with a different structure; the second part of this study compares the two.'}
+      links={[
+        { label: 'Code', href: p.repo, icon: 'code' },
+        { label: 'Full write-up', href: `${blob}/FINDINGS.md`, icon: 'doc' },
+        { label: 'LeHami paper', href: 'https://arxiv.org/abs/2610.15267', icon: 'paper' },
+      ]}
+    />
+    <section class="proj-sec">
+      <div class="tldr">
+        <p class="label">Summary</p>
+        <p>
+          A world model predicts the future by moving a hidden state forward one step at a time, and a planner rolls it
+          out over many steps. When the system obeys physical laws, giving the predictor the same structure
+          should help: it can only produce motions of the right kind, and it does not have to discover that structure on
+          its own. Constrain it too much, or in the wrong way, and it may do worse. This study asks which structure, under
+          which conditions, and how strictly to impose it.
+        </p>
+        <p>
+          <b>It went in two steps. First, Koopman-style rotation blocks on coupled oscillators, a case where that
+          structure is exactly right: the structured predictor still did worse than a plain network, and the
+          measurements point to the coordinates in which the structure is imposed. Then, after LeHami, a comparison of
+          Koopman and Hamiltonian structures, with and without friction. So far no structure that has to be learned beats
+          the plain network on long rollouts. A structure whose assumption is broken does clearly worse, and a learned
+          friction term recovers the true friction of the oscillators within 5 %.</b>
+        </p>
+      </div>
+    </section>
+    <section class="proj-sec prose-col">
+      <h2>The starting question</h2>
+      <p>
+        World models of the JEPA family, such as <a href="https://arxiv.org/abs/2506.09985">V-JEPA 2</a> and
+        <a href="https://arxiv.org/abs/2603.19312">LeWM</a>, never predict pixels. An encoder turns an image into a
+        hidden state <i>z</i>, and a predictor moves <i>z</i> forward in time. To plan, the agent imagines many futures
+        this way and keeps the one that ends closest to its goal. The plan is only as good as those imagined futures,
+        and they are built by applying the same predictor again and again.
+      </p>
+      <p>
+        The predictor is usually a generic network, trained to get the next step right. Two older lines of work suggest
+        giving it the shape of physics. <a href="https://arxiv.org/abs/1712.09707">Koopman methods</a> look for
+        coordinates in which the dynamics become linear, so that each mode just turns and shrinks.
+        <a href="https://arxiv.org/abs/1906.01563">Hamiltonian neural networks</a> learn an energy and move along its
+        level lines, so that what physics conserves stays conserved.
+      </p>
+      <p>
+        My question was simple: if the world has laws, should the predictor carry them? A predictor that can only
+        produce motions of the right family should drift less over long rollouts, and should not need to learn that
+        family from data. The risk is the opposite one: a constraint that is slightly wrong, or imposed in the wrong
+        place, can stop the model from fitting what it sees. What I had to find out was which structure to use, in
+        which conditions, and how strictly.
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>Part 1 · Koopman blocks (July – August 2026)</h2>
+      <p>
+        <b>The structure.</b> A Koopman block acts on one mode, a pair of coordinates. In continuous time it is a
+        generator <i>G</i> = α<i>I</i> + ω<i>J</i>, where <i>J</i> turns the plane by a quarter turn (<i>J</i>² = −<i>I</i>).
+        Discretised exactly over one time step Δ, it becomes a rotation and a scaling:
+      </p>
+      <p class="eq">exp(Δ<i>G</i>) = e<sup>αΔ</sup> · R(ωΔ) , &nbsp;&nbsp; so &nbsp; z<sub>t+1</sub> = r · R(θ) · z<sub>t</sub> &nbsp; with &nbsp; r = e<sup>αΔ</sup> ≤ 1</p>
+      <p>
+        With <i>r</i> at most one, a mode can keep its size or decay, never explode, and the stability of the latent
+        dynamics reads off one number per block. Stacking such blocks gives the real Jordan form of any linear system
+        whose eigenvalues are distinct complex pairs: it is the natural structure for oscillations. The structured
+        predictor lifts the state into these block coordinates, applies the blocks, and maps back:
+      </p>
+      <p class="eq">x̂<sub>t+1</sub> = π( Ā · ψ(x<sub>t</sub>) ) , &nbsp;&nbsp; Ā = diag( r<sub>1</sub>R(θ<sub>1</sub>), …, r<sub>m</sub>R(θ<sub>m</sub>) )</p>
+      <p>
+        where the lift ψ, the projection π and the blocks are all learned. In the model I tested, the radius and the angle
+        of each block are not constants: a small backbone network sets them at every step from the past states. The
+        plain predictor replaces the whole map by a free network of the same size.
+      </p>
+      <p>
+        <b>The test system.</b> I chose the case where this structure should shine: two coupled oscillators with light
+        friction, whose true dynamics belong to the family exactly.
+      </p>
+      <p class="eq">x″ = −K x − c x′ , &nbsp;&nbsp; K = [ 1.5 &nbsp; −0.5 ; −0.5 &nbsp; 2.0 ] , &nbsp;&nbsp; c = 0.1</p>
+      <p>
+        Written as a first-order system, its four eigenvalues are two complex pairs, −0.05 ± 1.519<i>i</i> and
+        −0.05 ± 1.090<i>i</i>: two Koopman blocks describe it with no error at all.
+      </p>
+      <Board n={1}>
+        <CoupledOscillators />
+        <Fragment slot="caption">
+          The test system, computed from its equations. Pull the first mass aside and let go: energy moves back and forth
+          between the two masses, because each position is a mix of the two modes. In its own modes, each block simply
+          turns and slowly shrinks.
+        </Fragment>
+      </Board>
+      <p>
+        <b>The comparison.</b> The predictor is handed the true state, so that only the predictor is measured. The
+        structured and the plain predictor share the data, the seed, the training budget and about 10 000
+        parameters, on two different backbones, an MLP and a transformer. Both are trained the same way. The main term
+        of the loss feeds the prediction back into the model for 25 steps and accumulates the error along the way,
+      </p>
+      <p class="eq">L = Σ<sub>k=1…25</sub> ‖ x̂<sub>t+k</sub> − x<sub>t+k</sub> ‖² , &nbsp;&nbsp; each prediction computed from the previous one</p>
+      <p>
+        and the full loss adds a one-step term and a regulariser that keeps the lifted state from collapsing.
+      </p>
+      <p>
+        <b>What happened.</b> The structured predictor did worse, on both backbones and on every seed, and, for the MLP, at
+        every data size I tried. Since the structure was the right one, I looked for the reason rather than stopping there.
+      </p>
+      <ul>
+        <li>
+          <b>The right answer is reachable in principle.</b> The best structured predictor exists in the model class,
+          and a plain least-squares fit recovers it from the same training data almost exactly (error on its eigenvalues: 2 × 10⁻⁸).
+          Gradient training stopped much further away (0.11 on the same measure). The training procedure, and in
+          particular the loss accumulated through 25 rolled-out steps, is my main suspect; I have not proven it.
+        </li>
+        <li>
+          <b>The structure is a statement about a basis.</b> The blocks describe each mode in its own plane. The
+          predictor, however, is handed the raw coordinates x₁, x₂ and their velocities, in which a mode traces a tilted
+          ellipse that no rotation block can draw. The distance from the true generator <i>A</i> to the blocks
+          expressed in a basis <i>P</i> can be computed in closed form:
+        </li>
+      </ul>
+      <p class="eq">d<sub>P</sub>(A) = min<sub>B made of rotation-scaling blocks</sub> ‖ A − P B P<sup>−1</sup> ‖<sub>F</sub> / ‖A‖<sub>F</sub> &nbsp; = &nbsp; 36 % for raw coordinates, &nbsp; zero, up to rounding (2 × 10<sup>−15</sup>), in the system’s own basis</p>
+      <p>
+        So to use the structure, the model must also find that basis, jointly with the blocks; that is the
+        job of ψ and π. One more check confirms the reading: a version without ψ and π, forced to stay in raw
+        coordinates, did worse than both other predictors, as the 36 % suggests.
+      </p>
+      <ul>
+        <li>
+          <b>Handing over the basis helps, but not enough.</b> When I gave the structured predictor the true basis, the
+          penalty shrank on every seed, by more than half on four of the five, but it still did not pull ahead of the
+          plain network. The basis
+          explains a large part of the cost, not all of it.
+        </li>
+      </ul>
+      <Board n={2}>
+        <BasisFigure />
+        <Fragment slot="caption">
+          One oscillation mode, in the coordinates the predictor receives and in its own basis. A structure imposed in
+          the wrong coordinates is not the structure. Both distances are computed from the true system.
+        </Fragment>
+      </Board>
+    </section>
+    <section class="proj-sec">
+      <h2>Part 2 · LeHami, and a second structure (November 2026)</h2>
+      <p>
+        In October, <a href="https://arxiv.org/abs/2610.15267">LeHami</a> (Yalovetzky, Balestriero and LeCun) took up a
+        closely related question with a different structure: a Hamiltonian predictor inside a world model learned from
+        images. In their experiments, with the encoder held fixed, it predicts positions at long horizons more accurately
+        than an MLP and a transformer predictor on four of five environments, where my Koopman blocks had cost accuracy. The two structures make different assumptions, so rather than ask
+        which result is right, I compared them directly: <b>which structure suits which dynamics?</b>
+      </p>
+      <p>
+        A <b>Hamiltonian step</b> splits the state into a position <i>q</i> and a momentum <i>p</i>, learns an energy
+        <i>H</i>(<i>q</i>, <i>p</i>), and moves along it with a leapfrog step. That step keeps phase-space volume
+        exactly: a small cloud of nearby states can change shape, never area, so rollouts cannot all shrink onto one another. A system with
+        friction, however, loses energy, and its cloud does shrink. The LeHami authors name this limit and sketch the
+        extension, a learned dissipation matrix <i>D</i> = <i>LL</i><sup>⊤</sup> (their Appendix C.4). I implemented
+        that extension, applied as half-steps around each leapfrog step, and tested it.
+      </p>
+      <p>
+        In equations: the learned energy is <i>H</i>(<i>q</i>, <i>p</i>) = <i>T</i>(<i>p</i>) + <i>V</i>(<i>q</i>, <i>u</i>), and one leapfrog
+        step of length Δ is
+      </p>
+      <p class="eq">p<sub>½</sub> = p − ½Δ ∂V/∂q (q) , &nbsp;&nbsp; q′ = q + Δ ∂T/∂p (p<sub>½</sub>) , &nbsp;&nbsp; p′ = p<sub>½</sub> − ½Δ ∂V/∂q (q′)</p>
+      <p>
+        Each of the three moves shears phase space without changing its area, so the whole step has determinant exactly
+        one. The friction version wraps that step in two half-steps p ← exp(−½Δ <i>D</i>) p, with
+        <i>D</i> = <i>LL</i><sup>⊤</sup>, which can only remove energy, by construction. Its determinant is exp(−Δ tr <i>D</i>): volume now
+        shrinks, at a rate the model learns and that can be read off.
+      </p>
+      <Board n={3}>
+        <PhasePortraits />
+        <Fragment slot="caption">
+          A damped oscillator in the plane of position and momentum. The dashed circle is a small cloud of starting
+          states, the filled one where it ends after four turns. Every structure that can lose volume follows the
+          spiral; the pure Hamiltonian step keeps circling at full size. Computed from the equations.
+        </Fragment>
+      </Board>
+      <p>
+        Six predictors: the plain network; Koopman blocks with <i>r</i> ≤ 1 and with <i>r</i> = 1; Koopman handed the
+        true basis; the Hamiltonian step; and the Hamiltonian step with learned friction. Four systems: coupled
+        oscillators and a pendulum, each without and with friction. Each predictor sees the true state, has about
+        10 000 parameters, is trained with five seeds, then rolled out for three periods of the slowest motion and
+        scored on how far it ends from the truth.
+      </p>
+      <Board n={4}>
+        <SldArch />
+        <Fragment slot="caption">
+          The four kinds of predictor. The true state goes in, the next state comes out, and the prediction is fed back
+          in for about 300 steps. Only the box in the middle changes.
+        </Fragment>
+      </Board>
+    </section>
+    <section class="proj-sec">
+      <h2>What I found so far</h2>
+      <Board n={5} src={{ label: 'assets/figPF1_long_horizon.csv', href: assets }}>
+        <LongHorizonDots />
+        <Fragment slot="caption">
+          Error after about 300 steps, five seeds per predictor, log scale. The dashed line is the plain network. Only
+          Koopman with the true basis beats it on every seed, on the undamped oscillators.
+        </Fragment>
+      </Board>
+      <p>
+        <b>A structure whose assumption is broken does clearly worse.</b> With friction, the two predictors that cannot lose
+        volume, the Hamiltonian step and Koopman with <i>r</i> = 1, drift away. Learned friction repairs the Hamiltonian
+        step on every seed. On the pendulum, which is not linear and where Koopman blocks are only an approximation, the
+        Hamiltonian predictor that matches the physics (the plain step without friction, the friction version with it)
+        beats both learned Koopman ones on every seed.
+      </p>
+      <p>
+        <b>The friction term finds the real friction.</b> I had not predicted this. Its learned rates can be read off
+        the model: on the damped oscillators, all five seeds land between 0.095 and 0.104, for a true value of 0.1. On
+        the pendulum, three seeds find 0.58 to 0.60 for a true 0.626, and the two that miss are the two where the
+        friction model does worse than the plain network.
+      </p>
+      <Board n={6} src={{ label: 'assets/figPF3_learned_friction.csv', href: assets }}>
+        <LearnedFriction />
+        <Fragment slot="caption">Friction learned by the model, per seed, against the true value (green).</Fragment>
+      </Board>
+      <p>
+        <b>None of the structures that have to be learned beats the plain network on long rollouts yet</b>, in any of
+        the four systems. The only predictor that does is Koopman handed the true basis, on the oscillators without
+        friction.
+      </p>
+    </section>
+    <section class="proj-sec prose-col">
+      <h2>What I take from it, and what comes next</h2>
+      <p>
+        These are small experiments, and they cannot settle the question. My current reading is that a structure fails
+        visibly where its physics does not fit, and that one that fits gives parameters that mean something, like a
+        friction rate one can check. In my runs it did not give accuracy while the model also had to find its own coordinates, and part of
+        that may come from how I trained it rather than from the structure itself.
+      </p>
+      <p>
+        This may fit with LeHami’s result rather than contradict it: their encoder learns its own coordinates, while my
+        predictors were handed raw ones. One difference stands out. In their setting, free predictors contract long
+        rollouts; in mine, on the true state, the plain network does not. That suggests the learned representation plays
+        a large role, and it is what I would test next: let the model learn a change of coordinates, first a simple
+        invertible one, then a learned encoder, and see whether structure starts to pay. In parallel, I would test
+        whether a different training procedure lets gradient descent reach the structured solution that least squares
+        finds.
+      </p>
+      <p class="soft">
+        Limits: true states rather than images, one model size, five seeds per case, everything on CPU. Where the seeds
+        do not settle a comparison, for instance three against two, the write-up says the case is undecided rather than
+        calling a winner.
+      </p>
+    </section>
+  </main>
+</Carnet>

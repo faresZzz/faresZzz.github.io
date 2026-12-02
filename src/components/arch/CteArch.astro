@@ -1,0 +1,58 @@
+---
+// Architecture: one learned energy, used twice: to judge a trace, and to guide its repair.
+import Defs from './Defs.astro';
+const W = 960, H = 400;
+const tokens = ['coin', 'button', 'wait', 'wait', 'coffee'];
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="ca-title ca-desc">
+  <title id="ca-title">One energy, two uses</title>
+  <desc id="ca-desc">The rule and the trace enter a small recurrent network, which returns one number, the energy. Used as a judge, a low energy means valid and a high energy means faulty. Used as a guide, the solver builds every trace that differs by one gesture, scores each with the energy, keeps the lowest, and repeats until the exact checker certifies the trace as valid.</desc>
+  <Defs />
+  <!-- inputs -->
+  <rect class="box" x="20" y="40" width="250" height="54" rx="8" style="stroke:#58c4dd" />
+  <text class="t" x="145" y="63" text-anchor="middle" font-size="13">rule</text>
+  <text x="145" y="82" text-anchor="middle" font-size="11">after button, coffee within 2</text>
+  <rect class="box" x="20" y="112" width="250" height="54" rx="8" />
+  <text class="t" x="145" y="134" text-anchor="middle" font-size="13">trace</text>
+  {tokens.map((t, i) => <text x={52 + i * 46} y="154" text-anchor="middle" font-size="10" fill={t === 'button' ? '#58c4dd' : t === 'coffee' ? '#f7d96f' : '#9aa1b0'}>{t}</text>)}
+  <path class="wire" d="M 270 67 C 300 67, 300 103, 326 103" marker-end="url(#arr-grey)" />
+  <path class="wire" d="M 270 139 C 300 139, 300 103, 326 103" marker-end="url(#arr-grey)" />
+  <!-- network -->
+  <rect class="box" x="328" y="68" width="170" height="70" rx="8" style="stroke:#f7d96f" />
+  <text class="t" x="413" y="97" text-anchor="middle" font-size="13">recurrent network</text>
+  <text x="413" y="117" text-anchor="middle" font-size="11">≈ 10 000 parameters</text>
+  <line class="wire" x1="498" y1="103" x2="538" y2="103" marker-end="url(#arr-grey)" />
+  <circle cx="566" cy="103" r="26" fill="#161a21" stroke="#f7d96f" />
+  <text class="t" x="566" y="109" text-anchor="middle" font-size="16" font-style="italic">E</text>
+  <!-- use 1: judge -->
+  <path class="wire" d="M 592 95 C 640 70, 650 62, 682 62" marker-end="url(#arr-grey)" />
+  <rect class="box" x="684" y="30" width="270" height="62" rx="8" style="stroke:#83c167" />
+  <text class="t" x="819" y="55" text-anchor="middle" font-size="13">use 1 · judge</text>
+  <text x="819" y="75" text-anchor="middle" font-size="11">low E: valid · high E: faulty</text>
+  <!-- use 2: guide -->
+  <path class="wire" d="M 592 112 C 640 140, 650 160, 682 160" marker-end="url(#arr-grey)" />
+  <rect class="box" x="684" y="128" width="270" height="62" rx="8" style="stroke:#fc6255" />
+  <text class="t" x="819" y="153" text-anchor="middle" font-size="13">use 2 · guide a repair</text>
+  <text x="819" y="173" text-anchor="middle" font-size="11">follow E downhill, one gesture per round</text>
+  <!-- repair loop -->
+  <g>
+    <rect class="box" x="120" y="250" width="190" height="62" rx="8" />
+    <text class="t" x="215" y="276" text-anchor="middle" font-size="13">all one-gesture</text>
+    <text class="t" x="215" y="294" text-anchor="middle" font-size="13">neighbours</text>
+    <rect class="box" x="385" y="250" width="190" height="62" rx="8" style="stroke:#f7d96f" />
+    <text class="t" x="480" y="276" text-anchor="middle" font-size="13">score each with E,</text>
+    <text class="t" x="480" y="294" text-anchor="middle" font-size="13">keep the lowest</text>
+    <rect class="box" x="650" y="250" width="190" height="62" rx="8" style="stroke:#83c167" />
+    <text class="t" x="745" y="276" text-anchor="middle" font-size="13">exact checker:</text>
+    <text class="t" x="745" y="294" text-anchor="middle" font-size="13">valid yet?</text>
+    <line class="wire" x1="310" y1="281" x2="383" y2="281" marker-end="url(#arr-grey)" />
+    <line class="wire" x1="575" y1="281" x2="648" y2="281" marker-end="url(#arr-grey)" />
+    <path class="wire" d="M 745 312 C 745 370, 215 370, 215 314" marker-end="url(#arr-grey)" />
+    <path class="flow" stroke="#fc6255" d="M 310 281 L 383 281 M 575 281 L 648 281 M 745 312 C 745 370, 215 370, 215 314" />
+    <text x="480" y="338" text-anchor="middle" font-size="12">no: next round</text>
+    <text x="900" y="285" text-anchor="middle" font-size="12" fill="#83c167">yes: stop</text>
+    <line class="wire" x1="840" y1="281" x2="866" y2="281" marker-end="url(#arr-green)" />
+  </g>
+  <path class="wire" d="M 821 190 C 821 220, 480 210, 480 248" stroke-dasharray="4 4" marker-end="url(#arr-grey)" />
+  <text x={W / 2} y={H - 6} text-anchor="middle" font-size="12">optimal if it ends valid in exactly d rounds, where d is the shortest repair the checker knows</text>
+</svg>

@@ -1,0 +1,227 @@
+---
+import Carnet from '../../layouts/Carnet.astro';
+import ProjectHero from '../../components/ProjectHero.astro';
+import Board from '../../components/Board.astro';
+import TraceRepair from '../../components/fig/TraceRepair.astro';
+import RepairByDistance from '../../components/fig/RepairByDistance.astro';
+import EnergyByDistance from '../../components/fig/EnergyByDistance.astro';
+import EnergyMap from '../../components/fig/EnergyMap.astro';
+import EnergyLadder from '../../components/fig/EnergyLadder.astro';
+import CteArch from '../../components/arch/CteArch.astro';
+import { bySlug } from '../../data/research';
+
+const p = bySlug('cte');
+const docs = `${p.repo}/blob/master/docs`;
+const report2 = `${docs}/jalon2/RAPPORT_JALON_2_2026-11-27.md`;
+---
+
+<Carnet title={`${p.title} · Farès Zaghouane`} description={p.summary[0]} path="/research/cte/" current="research">
+  <main id="main" class="proj">
+    <ProjectHero
+      p={p}
+      subtitle="Planning as descending an energy, measured on a bench where the best answer is known exactly"
+      links={[
+        { label: 'Code', href: p.repo, icon: 'code' },
+        { label: 'Judging: report', href: `${docs}/jalon1/RAPPORT_JALON_1_2026-11-24.md`, icon: 'doc' },
+        { label: 'Repairing: report', href: report2, icon: 'doc' },
+      ]}
+    />
+
+    <section class="proj-sec">
+      <div class="tldr">
+        <p class="label">Summary</p>
+        <p>
+          Several recent world models plan by lowering an energy: a score that is low for good outcomes. Such a
+          score is built to judge an outcome. Planning asks it to guide, one step after another. I built a small
+          bench where an exact checker knows the best answer, to measure the difference.
+        </p>
+        <p>
+          <b>The idea is to separate two jobs that energy-based planning merges: judging a state and guiding toward a
+          better one. A small proof shows that a judge that only says yes or no, even a perfect one, cannot guide beyond one step, while a graded energy can. The experiments measure where a learned energy falls between the two. So far it judges unseen traces well, and guides only part of the way.</b>
+        </p>
+      </div>
+    </section>
+
+    <section class="proj-sec">
+      <h2>Where this comes from</h2>
+      <p>
+        <a href="https://arxiv.org/abs/2506.09985">V-JEPA 2</a> plans a robot’s actions by minimising an energy
+        conditioned on a goal image, and <a href="https://arxiv.org/abs/2412.03572">Navigation World Models</a> does
+        the same with a perceptual similarity score. In both, the planner searches for the actions with the lowest
+        energy. V-JEPA 2 adds that, on a reaching task, its landscape looks relatively smooth and locally convex, which
+        should make planning easier. The same idea drives energy-based reasoning models, which
+        score candidate answers and improve them by lowering the score. The public framing of
+        <a href="https://logicalintelligence.com/kona-ebms-energy-based-models">Kona</a>, an energy-based model meant to
+        check what a system is allowed to do, first inspired this project.
+      </p>
+      <p>
+        What is hard to get on images is an exact measurement. The best plan is usually unknown there, so one cannot say how
+        far a learned energy leads from it, or why. These energies score how good an outcome is; whether that score also
+        gives a slope that leads, step by step, from a bad plan to a good one cannot be checked exactly on images. I
+        wanted a bench where it can.
+      </p>
+    </section>
+
+    <section class="proj-sec">
+      <h2>A bench where the truth is exact</h2>
+      <p>
+        The objects are execution traces of small state machines, 7 to 10 states, like a coffee machine: sequences of
+        events checked against a temporal rule such as “after <code>button</code>, <code>coffee</code> within 2
+        gestures”. A symbolic checker decides in linear time whether a trace obeys the rule, and it also knows the
+        shortest repair: the fewest gestures to change, which I call the distance <i>d</i> of a faulty trace to the
+        valid set.
+      </p>
+      <p>
+        The learned energy reads both the rule and the trace and returns one number, low for valid traces and high for
+        faulty ones. Because it reads the rule as input, it can be tested on rules and machines it never saw. Repairing
+        a trace means lowering that number, and the checker certifies whether the result is valid and whether the
+        repair was the shortest one.
+      </p>
+      <Board n={1}>
+        <TraceRepair />
+        <Fragment slot="caption">
+          A faulty trace and its repair one gesture away. The energy must first judge the trace, then guide the repair.
+          Illustration.
+        </Fragment>
+      </Board>
+    </section>
+
+    <section class="proj-sec">
+      <h2>The theory: judging is not guiding</h2>
+      <p>
+        <b>The objects.</b> A trace τ is a sequence of <i>H</i> events, τ ∈ Σ<sup><i>H</i></sup>. A rule φ defines the
+        set of valid traces V(φ). The distance of a trace to that set counts the fewest gestures to change:
+      </p>
+      <p class="eq">d(τ) = min<sub>τ′ ∈ V(φ)</sub> #&#123; i : τ<sub>i</sub> ≠ τ′<sub>i</sub> &#125;</p>
+      <p>
+        The learned energy <i>E</i><sub>θ</sub>(φ, τ) is one number. The solver is the simplest one that respects it:
+        among the neighbours N(τ), the traces that differ by one gesture, it moves to the one with the lowest energy,
+      </p>
+      <p class="eq">τ<sub>k+1</sub> = argmin<sub>τ′ ∈ N(τ<sub>k</sub>)</sub> <i>E</i><sub>θ</sub>(φ, τ′)</p>
+      <p>
+        and stops when the trace is valid, or when no neighbour is lower: a dead end.
+      </p>
+      <p>
+        <b>A yes/no judge cannot guide.</b> Take a judge that is never wrong but only says yes or no:
+        <i>E</i>(τ) = 0 if τ is valid, 1 otherwise. Stand on a trace with d(τ) = 2. Every neighbour is at distance at
+        least 1, so it is still faulty, and its energy is 1, like yours. The landscape is flat, and nothing says which
+        way to walk. Such a judge repairs every trace one gesture from valid, and none further.
+      </p>
+      <p>
+        <b>A graded energy can.</b> Being perfect does not help that judge. What blocks the solver is that it is binary. Take instead
+        <i>E</i>(τ) = d(τ). By definition of the distance, every faulty trace has a neighbour one gesture closer, so
+        each round lowers the energy by one and the solver repairs every trace in exactly d rounds. A network trained
+        only on valid-or-faulty labels is asked for the first kind of energy: the labels alone guarantee nothing
+        beyond one gesture. Whether it also learns some of the second kind depends on how it generalises between the
+        labels, and that is what the experiments measure.
+      </p>
+      <p>
+        <b>Two facts make it measurable.</b> First, the solver finishes in exactly d rounds only if every round brings
+        the trace one gesture closer, so an optimal repair is one where every step was useful. Second, take two rules that
+        differ by one field only, the trigger or the response, and a trace on which no first move helps under both. A
+        solver that ignores the rule makes the same first move for both, so it cannot repair that trace optimally under
+        both: on such pairs it scores zero by construction, and any success is credit to the rule.
+      </p>
+    </section>
+    <section class="proj-sec">
+      <h2>The approach</h2>
+      <p>
+        <b>Learning to judge.</b> The energy is a small recurrent network of about 10 000 parameters that reads the rule
+        and the trace together. It is trained only to tell valid from faulty. My first attempt failed: one architecture
+        was a sum of one term per field of the rule, which provably cannot express “this event is the trigger and the
+        response came too late”, and the other never beat a shortcut that only looks at the delay. The recurrent network
+        came after that failure. On 60 machines it never saw, when the deadline of the rule is varied, its verdict flips at
+        exactly the right value on 98.6 % of traces, and when the trigger or the response of the rule is replaced by
+        another it follows the new rule about 97 % of the time. It still struggles with long delays.
+      </p>
+      <Board n={2} src={{ label: 'results/site_figures', href: `${p.repo}` }}>
+        <EnergyByDistance />
+        <Fragment slot="caption">
+          The learned energy of valid traces, and of faulty traces grouped by their distance <i>d</i> to the nearest valid
+          trace (19 development machines, 2 855 valid and 2 911 faulty traces). Every valid trace sits below every faulty
+          one, so judging works. But beyond <i>d</i> = 2 the energy hardly rises with distance: seen from a faulty trace,
+          the landscape is almost flat, which is probably part of what makes it hard to descend.
+        </Fragment>
+      </Board>
+      <p>
+        <b>Descending it.</b> The solver is the one above, run with the learned energy. The repair results are measured on 10 023
+        faulty traces from 60 machines that were drawn and set aside before any model saw them; each model is scored on
+        them once.
+      </p>
+      <Board n={3}>
+        <CteArch />
+        <Fragment slot="caption">
+          One energy, two uses. The same network that judges a trace also guides its repair, one gesture per round, and
+          the exact checker decides when to stop.
+        </Fragment>
+      </Board>
+    </section>
+
+    <section class="proj-sec">
+      <h2>What I found so far</h2>
+      <Board n={4} src={{ label: 'repair report', href: report2 }}>
+        <RepairByDistance />
+        <Fragment slot="caption">
+          Share of traces fixed by the shortest possible repair, by their distance <i>d</i> to the nearest valid trace. A yes/no judge fixes only traces one gesture away; the exact energy fixes all of them; the learned energy sits in between and drops quickly as <i>d</i> grows.
+        </Fragment>
+      </Board>
+      <p>
+        <b>The learned energy guides better than a yes/no judge, and far less well than the exact energy.</b> Two gestures from valid, it repairs 64 % of traces where a yes/no judge repairs none; five gestures away, 12 %. Averaged over two to
+        five gestures, it repairs 35.1 %, where the exact energy, descended by the same solver, repairs 100 %.
+      </p>
+      <p>
+        The figure below opens the solver’s view on two traces, each three gestures from valid. On the first, every step
+        it takes is one of the shortest repairs. On the second, the energy keeps going down while the trace moves away
+        from valid, until no single change lowers it any more: a dead end.
+      </p>
+      <Board n={5} src={{ label: 'results/site_figures', href: `${p.repo}` }}>
+        <EnergyMap />
+        <Fragment slot="caption">
+          How the learned energy guides a repair. Each grid shows the energy after changing one gesture of the trace
+          (rows) into another event (columns): blue lowers it, red raises it. The solver takes the ringed cell; dots mark
+          the changes that lie on a shortest repair, according to the exact checker. Real model, development machines.
+        </Fragment>
+      </Board>
+      <p>
+        <b>The energy does use the rule.</b> Two checks show it. A network of the same architecture, trained with the rule hidden, repairs 8.2 % of traces instead of 35.1 %. And I take the pairs of rules described above, which differ only by their trigger or only by their response, such as “after <code>button</code>, <code>coffee</code>” and “after <code>coin</code>, <code>coffee</code>”. A solver that ignores the rule scores zero on such pairs by construction; the learned energy gets both right in 26 to 30 % of pairs.
+      </p>
+      <Board n={6} src={{ label: 'repair report', href: report2 }}>
+        <EnergyLadder />
+        <Fragment slot="caption">
+          Each bar is one energy, descended by the same greedy solver on the same traces, two to five gestures from valid; the bar is the share fixed by the shortest possible repair. It runs from the network with the rule hidden (8.2 %) to the exact energy (100 %).
+        </Fragment>
+      </Board>
+      <p>
+        <b>Training for repair helps a little.</b> Training on traces one gesture from valid raises the score to
+        40.7 %, training on softened traces to 43.3 %, though that second energy reads the rule worst. An energy written
+        by hand from the machine’s structure reaches 80.5 %, more than twice the learned one.
+      </p>
+      <p>
+        <b>Two more findings.</b> No learned energy guides a gradient solver yet: following the gradient on a softened
+        trace repairs 0.2 to 0.6 % of traces, where the exact energy repairs all of them with the same code. And a cheap
+        measure predicts how well an energy will repair: how often, along the exact repair path, the move it prefers
+        is not a useful one, which I call its dead-end rate (correlation −0.76 with success), far better than how well it judges (−0.11), and a little better than the distance itself (−0.69).
+      </p>
+    </section>
+
+    <section class="proj-sec">
+      <h2>What I take from it, and what comes next</h2>
+      <p>
+        On this small bench, an energy trained only to judge did not turn out to be an energy that is easy to descend
+        far from the solution. It does much better than a yes/no judge and it uses the rule, but it stays well below the
+        exact energy and below a simple hand-written one. This is one model family, one greedy solver and a toy bench, so I
+        read it as a direction rather than a conclusion: the gap may well come from my training choices.
+      </p>
+      <p>
+        The most useful lead so far is the dead-end rate: how often the energy prefers a useless move along the exact
+        repair path predicts how well it repairs. The next tests follow from that: train the energy with repair in mind (on
+        graded targets, or on traces close to valid, which already helped a little), measure the dead-end rate during training,
+        and only then try gradient-based descent again, which does not work with any learned energy yet.
+      </p>
+      <p class="soft">
+        Limits: a toy bench with at most 10 states, horizons up to 30 and six event names. The judging model came after
+        a first failed attempt, and the report says what changed between the two.
+      </p>
+    </section>
+  </main>
+</Carnet>

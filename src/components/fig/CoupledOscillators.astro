@@ -1,0 +1,72 @@
+---
+// Figure: the test system of campaign 1, computed from its equations (not data from the runs).
+// Two unit masses, springs k1 = 1.0, k12 = 0.5, k2 = 1.5 (so K = [[1.5, -0.5], [-0.5, 2.0]]) and damping c = 0.1
+// on each mass: x'' = -K x - c x'. Source of the matrices: structured-latent-dynamics, FINDINGS.md section 2.
+// Left: the masses move with the true solution (SMIL, 30 s loop). Right: x1(t) and x2(t), whose beats are the
+// two modes (eigenvalues -0.05 ± 1.519i and -0.05 ± 1.090i) mixing in the raw coordinates.
+const K = [[1.5, -0.5], [-0.5, 2.0]], c = 0.1;
+const f = (s: number[]) => {
+  const [x1, x2, v1, v2] = s;
+  return [v1, v2, -(K[0][0] * x1 + K[0][1] * x2) - c * v1, -(K[1][0] * x1 + K[1][1] * x2) - c * v2];
+};
+const dt = 0.02, T = 30, steps = Math.round(T / dt);
+let s = [1, 0, 0, 0];
+const xs: number[][] = [s.slice(0, 2)];
+for (let i = 0; i < steps; i++) {
+  const k1 = f(s), k2 = f(s.map((v, j) => v + (dt / 2) * k1[j])), k3 = f(s.map((v, j) => v + (dt / 2) * k2[j]));
+  const k4 = f(s.map((v, j) => v + dt * k3[j]));
+  s = s.map((v, j) => v + (dt / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+  xs.push(s.slice(0, 2));
+}
+const W = 960, H = 300;
+// left panel: wall | k1 | m1 | k12 | m2 | k2 | wall
+const yM = 120, wallL = 40, wallR = 440, rest1 = 170, rest2 = 310, amp = 38, box = 44;
+const zig = (a: number, b: number, y: number) => {
+  const n = 8, pts = [`M${a} ${y}`, `L${a + 8} ${y}`];
+  for (let i = 0; i < n; i++) pts.push(`L${(a + 8 + ((b - a - 16) * (i + 0.5)) / n).toFixed(1)} ${y + (i % 2 ? 9 : -9)}`);
+  pts.push(`L${b - 8} ${y}`, `L${b} ${y}`);
+  return pts.join(' ');
+};
+const every = 10; // one key frame per 0.2 s
+const keys = xs.filter((_, i) => i % every === 0);
+const pos1 = keys.map((x) => (rest1 + amp * x[0]).toFixed(1));
+const pos2 = keys.map((x) => (rest2 + amp * x[1]).toFixed(1));
+const springs = (p1: number[], p2: number[]) => p1.map((a, i) => [zig(wallL, a - box / 2, yM), zig(a + box / 2, p2[i] - box / 2, yM), zig(p2[i] + box / 2, wallR, yM)]);
+const sp = springs(keys.map((x) => rest1 + amp * x[0]), keys.map((x) => rest2 + amp * x[1]));
+const dur = `${T}s`;
+// right panel: traces
+const X0 = 520, X1 = 930, mid1 = 95, mid2 = 215, sy = 42;
+const trace = (j: number, mid: number) =>
+  xs.map((x, i) => `${i ? 'L' : 'M'}${(X0 + ((X1 - X0) * i) / steps).toFixed(1)} ${(mid - sy * x[j]).toFixed(1)}`).join(' ');
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="co-title co-desc">
+  <title id="co-title">The test system: two coupled oscillators</title>
+  <desc id="co-desc">Two unit masses joined to two walls and to each other by springs, with light friction on each mass. Starting with the first mass pulled aside, the two positions exchange energy back and forth: each position is a mix of two modes, at 1.52 and 1.09 radians per second, both decaying slowly. Computed from the equations.</desc>
+  <line x1={wallL} y1={yM - 40} x2={wallL} y2={yM + 40} stroke="#e8eaef" stroke-width="3" />
+  <line x1={wallR} y1={yM - 40} x2={wallR} y2={yM + 40} stroke="#e8eaef" stroke-width="3" />
+  <line x1={wallL} y1={yM + 30} x2={wallR} y2={yM + 30} stroke="#6b7280" stroke-width="1" />
+  <path d={sp[0][0]} fill="none" stroke="#58c4dd" stroke-width="1.6"><animate attributeName="d" dur={dur} repeatCount="indefinite" values={sp.map((x) => x[0]).join(';')} /></path>
+  <path d={sp[0][1]} fill="none" stroke="#f7d96f" stroke-width="1.6"><animate attributeName="d" dur={dur} repeatCount="indefinite" values={sp.map((x) => x[1]).join(';')} /></path>
+  <path d={sp[0][2]} fill="none" stroke="#58c4dd" stroke-width="1.6"><animate attributeName="d" dur={dur} repeatCount="indefinite" values={sp.map((x) => x[2]).join(';')} /></path>
+  <rect x={-box / 2} y={yM - box / 2} width={box} height={box} rx="5" fill="#fc6255" fill-opacity="0.85">
+    <animateTransform attributeName="transform" type="translate" dur={dur} repeatCount="indefinite" values={pos1.map((p) => `${p} 0`).join(';')} />
+  </rect>
+  <rect x={-box / 2} y={yM - box / 2} width={box} height={box} rx="5" fill="#83c167" fill-opacity="0.85">
+    <animateTransform attributeName="transform" type="translate" dur={dur} repeatCount="indefinite" values={pos2.map((p) => `${p} 0`).join(';')} />
+  </rect>
+  <text x={rest1} y={yM + 58} text-anchor="middle" style="font-size:13px">mass 1 · x₁</text>
+  <text x={rest2} y={yM + 58} text-anchor="middle" style="font-size:13px">mass 2 · x₂</text>
+  <text x="105" y={yM - 26} text-anchor="middle" style="font-size:12px">k₁ = 1</text>
+  <text x="240" y={yM - 26} text-anchor="middle" style="font-size:12px">k₁₂ = 0.5</text>
+  <text x="380" y={yM - 26} text-anchor="middle" style="font-size:12px">k₂ = 1.5</text>
+  <text class="t" x="240" y="262" text-anchor="middle" style="font-size:13px">x″ = −K x − c x′ ,  friction c = 0.1 on each mass</text>
+
+  <text class="t" x={X0} y="40" style="font-size:13px">positions over 30 s (true solution)</text>
+  <line class="axis" x1={X0} y1={mid1} x2={X1} y2={mid1} />
+  <line class="axis" x1={X0} y1={mid2} x2={X1} y2={mid2} />
+  <path d={trace(0, mid1)} fill="none" stroke="#fc6255" stroke-width="1.5" />
+  <path d={trace(1, mid2)} fill="none" stroke="#83c167" stroke-width="1.5" />
+  <text x={X0 - 8} y={mid1 + 4} text-anchor="end" style="font-size:13px">x₁</text>
+  <text x={X0 - 8} y={mid2 + 4} text-anchor="end" style="font-size:13px">x₂</text>
+  <text x={(X0 + X1) / 2} y="285" text-anchor="middle" style="font-size:12px">two modes (1.52 and 1.09 rad/s) mixed in each position</text>
+</svg>

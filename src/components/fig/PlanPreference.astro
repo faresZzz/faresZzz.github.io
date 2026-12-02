@@ -1,0 +1,37 @@
+---
+// Figure: the model prefers its own plan; the true physics says the reverse.
+// Numbers: least-action-wm, reports/negative_result.md, "Pessimistic ensemble": three seeds of K,
+// imagined goal cost 718 (optimal plan u*) vs 32 (own plans), true cost 0.012 (u*) vs 0.56 (own plans).
+const W = 960, H = 320;
+const cols = [
+  { x: 330, title: 'What the model imagines', sub: 'goal cost in K’s latent space', own: 32, opt: 718, lo: 10, hi: 3000 },
+  { x: 630, title: 'What the true physics says', sub: 'goal cost of the real pendulum', own: 0.56, opt: 0.012, lo: 0.005, hi: 2 },
+];
+const top = 90, bot = 250;
+const y = (v: number, c: (typeof cols)[number]) =>
+  bot - ((Math.log10(v) - Math.log10(c.lo)) / (Math.log10(c.hi) - Math.log10(c.lo))) * (bot - top);
+const [m, t] = cols;
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="pp2-title pp2-desc">
+  <title id="pp2-title">The model's ranking of two plans against the true ranking</title>
+  <desc id="pp2-desc">In the model's imagination its own plan costs 32 and the optimal plan 718, so it prefers its own plan by a factor of about 22. In the true physics its own plan costs 0.56 and the optimal plan 0.012, the reverse ranking.</desc>
+  {cols.map((c) => (
+    <g>
+      <text class="t" x={c.x} y="34" text-anchor="middle" font-size="14">{c.title}</text>
+      <text x={c.x} y="54" text-anchor="middle" font-size="12">{c.sub} · log scale</text>
+      <line class="axis" x1={c.x} x2={c.x} y1={top - 10} y2={bot + 10} />
+      <text x={c.x} y={bot + 30} text-anchor="middle" font-size="11">lower is better</text>
+    </g>
+  ))}
+  <line x1={m.x} y1={y(m.own, m)} x2={t.x} y2={y(t.own, t)} stroke="#fc6255" stroke-width="2" />
+  <line x1={m.x} y1={y(m.opt, m)} x2={t.x} y2={y(t.opt, t)} stroke="#83c167" stroke-width="2" />
+  <circle cx={m.x} cy={y(m.own, m)} r="6" fill="#fc6255" />
+  <circle cx={t.x} cy={y(t.own, t)} r="6" fill="#fc6255" />
+  <circle cx={m.x} cy={y(m.opt, m)} r="6" fill="#83c167" />
+  <circle cx={t.x} cy={y(t.opt, t)} r="6" fill="#83c167" />
+  <text x={m.x - 14} y={y(m.own, m) + 4} text-anchor="end" font-size="13" fill="#fc6255">its own plan · 32</text>
+  <text x={m.x - 14} y={y(m.opt, m) + 4} text-anchor="end" font-size="13" fill="#83c167">optimal plan u* · 718</text>
+  <text x={t.x + 14} y={y(t.own, t) + 4} font-size="13" fill="#fc6255">0.56 · its own plan</text>
+  <text x={t.x + 14} y={y(t.opt, t) + 4} font-size="13" fill="#83c167">0.012 · optimal plan u*</text>
+  <text x={W / 2} y={H - 10} text-anchor="middle" font-size="11">three training seeds of the K variant, planned together · a reading with a weak control: indicative, not established</text>
+</svg>
